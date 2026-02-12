@@ -1,0 +1,37 @@
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcrypt';
+import { createUser, getUserByEmail, getUserById } from '../models/userModels.js';
+import { generateAccessToken, generateRefreshToken } from '../utility/generateTokens.js';
+import { BadRequestError, NotFoundError, UnauthorizedError } from '../utility/apiError.js';
+import { config } from '../config/config.js';
+
+const SALTROUNDS = 10;
+
+export const registerUser = async ({ fname, lname, email, password }) => {
+  const existingUser = await getUserByEmail(email);
+  if (existingUser) throw new BadRequestError('Email already exists');
+  const passwordHash = await bcrypt.hash(password, SALTROUNDS);
+  return await createUser({ fname, lname, email, password: passwordHash });
+};
+
+export const login = async ({ email, password }) => {
+  const user = await getUserByEmail(email);
+  if (!user) throw new NotFoundError('User does not exists');
+  const isMatch = await bcrypt.compare(password, user.password);
+  if (!isMatch) throw new UnauthorizedError('Invalid email or password');
+  const { id, role } = user;
+  const accessToken = generateAccessToken({ id, role });
+  const refreshToken = generateRefreshToken({ id, role });
+  return { accessToken, refreshToken };
+};
+
+export const rotateToken = async (token) => {
+  const decodedToken = jwt.verify(token, config.refreshTokenSecretKey);
+  const user = await getUserById(decodedToken?.id);
+  if (!user) throw new UnauthorizedError('Invalid or expired refresh token');
+  const accessToken = generateAccessToken({
+    id: user.id,
+    role: user.role,
+  });
+  return accessToken;
+};

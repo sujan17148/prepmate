@@ -1,0 +1,40 @@
+import { pool } from '../database/db.js';
+
+export const createUserTable = async () => {
+  const query = `
+    CREATE TABLE IF NOT EXISTS users (
+      id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+      fname VARCHAR(50) NOT NULL,
+      lname VARCHAR(50) NOT NULL,
+      email VARCHAR(100) UNIQUE NOT NULL,
+      password VARCHAR(255) NOT NULL,
+      role VARCHAR(10) NOT NULL DEFAULT 'USER',
+      avatarUrl VARCHAR(255),
+      createdAt TIMESTAMP NOT NULL DEFAULT NOW(),
+      updatedAt TIMESTAMP NOT NULL DEFAULT NOW()
+    );
+  `;
+  await pool.query(query);
+};
+
+export const getUserById = async (id) => {
+  const query = `SELECT id,fname,lname,email,role FROM users WHERE id=$1`;
+  const value = [id];
+  const { rows } = await pool.query(query, value);
+  return rows[0];
+};
+
+export const getUserByEmail = async (email) => {
+  const query = `SELECT * FROM users WHERE email=$1`;
+  const value = [email];
+  const { rows } = await pool.query(query, value);
+  return rows[0];
+};
+
+export const createUser = async (payload) => {
+  const { fname, lname, email, password } = payload;
+  const query = `INSERT INTO users (fname,lname,email,password) VALUES($1,$2,$3,$4) RETURNING fname,lname,email,role`;
+  const values = [fname, lname, email, password];
+  const { rows } = await pool.query(query, values);
+  return rows[0];
+};

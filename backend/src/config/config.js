@@ -1,0 +1,8 @@
+import 'dotenv/config';
+export const config = {
+  databaseURl: process.env.DATABASE_URL,
+  accessTokenSecretKey: process.env.ACCESSS_TOKEN_SECRET_KEY,
+  refreshTokenSecretKey: process.env.REFRESH_TOKEN_SECRET_KEY,
+  accessTokenExpiry: process.env.ACCESS_TOKEN_EXPIRY,
+  refreshTokenExpiry: process.env.REFRESH_TOKEN_EXPIRY,
+};
