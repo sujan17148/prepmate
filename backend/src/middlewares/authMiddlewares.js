@@ -1,14 +1,15 @@
 import jwt from 'jsonwebtoken';
 import { UnauthorizedError } from '../utility/apiError.js';
-import { getUserById } from '../models/usersModel.js';
+import { getUserById } from "../models/userModels.js";
 import { asyncHandler } from '../utility/asyncHandler.js';
+import { config } from '../config/config.js';
 export const verifyJwt = asyncHandler(async (req, res, next) => {
   try {
     const token = req.cookies?.accessToken || req.header('Authorization')?.split(' ')[1];
     if (!token) throw new UnauthorizedError('Unauthorized requeest');
 
-    const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET_KEY);
-    const user = await getUserById(decodedToken?.user_id);
+    const decodedToken = jwt.verify(token, config.accessTokenSecretKey);
+    const user = await getUserById(decodedToken?.id);
     if (!user) throw new UnauthorizedError('Invalid or expired access token');
     req.user = user;
     next();

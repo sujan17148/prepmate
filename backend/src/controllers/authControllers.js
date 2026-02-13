@@ -1,18 +1,18 @@
 import { asyncHandler } from '../utility/asyncHandler.js';
-import { BadRequestError } from '../utility/apiError.js';
+import { BadRequestError, UnauthorizedError } from '../utility/apiError.js';
 import * as authService from '../services/authService.js';
 
 export const registerUser = asyncHandler(async (req, res) => {
-  const { fname, lname, email, password } = req.body;
-
-  if (!fname  || !lname || !email || !password) throw new BadRequestError('All fields are required');
+  const { firstName, lastName, email, password } = req.body;
+  if (!firstName || !lastName || !email || !password)
+    throw new BadRequestError('All fields are required');
 
   if (password.length < 6) throw new BadRequestError('Password must be at least 6 characters long');
 
   const newUser = await authService.registerUser({
     email,
-    fname,
-    lname,
+    firstName,
+    lastName,
     password,
   });
   return res.status(201).json({ message: 'user created successfully', data: newUser });
@@ -40,6 +40,13 @@ export const login = asyncHandler(async (req, res) => {
   });
 });
 
+export const getCurrentUser = asyncHandler(async (req, res) => {
+  return res.status(200).json({
+    message: 'Success',
+    user: req.user,
+  });
+});
+
 export const rotateToken = asyncHandler(async (req, res) => {
   const refreshToken = req.cookies?.refreshToken;
   if (!refreshToken) throw new UnauthorizedError('Unauthorized request');
@@ -49,3 +56,16 @@ export const rotateToken = asyncHandler(async (req, res) => {
     accessToken,
   });
 });
+
+export const logout=asyncHandler(async(req,res)=>{
+  const refreshToken=req.cookies?.refreshToken;
+  if(!refreshToken) throw new UnauthorizedError("Unauthorized request");
+  res.clearCookie('refreshToken',{
+    httpOnly:true,
+    secure:process.env.NODE_ENV==='production',
+    sameSite:'strict'
+  })
+  return res.status(200).json({
+    message:"Logged out successfully"
+  })
+})

@@ -7,11 +7,11 @@ import { config } from '../config/config.js';
 
 const SALTROUNDS = 10;
 
-export const registerUser = async ({ fname, lname, email, password }) => {
+export const registerUser = async ({ firstName, lastName, email, password }) => {
   const existingUser = await getUserByEmail(email);
   if (existingUser) throw new BadRequestError('Email already exists');
   const passwordHash = await bcrypt.hash(password, SALTROUNDS);
-  return await createUser({ fname, lname, email, password: passwordHash });
+  return await createUser({ firstName, lastName, email, password: passwordHash });
 };
 
 export const login = async ({ email, password }) => {

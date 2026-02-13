@@ -5,4 +5,5 @@ export const config = {
   refreshTokenSecretKey: process.env.REFRESH_TOKEN_SECRET_KEY,
   accessTokenExpiry: process.env.ACCESS_TOKEN_EXPIRY,
   refreshTokenExpiry: process.env.REFRESH_TOKEN_EXPIRY,
+  allowedOrigins: process.env.ALLOWED_ORIGINS,
 };
