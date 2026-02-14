@@ -1,9 +1,11 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
-import { createUser, getUserByEmail, getUserById } from '../models/userModels.js';
+import { createUser, getUserByEmail, getUserById, updateUserAvatar } from '../models/userModels.js';
 import { generateAccessToken, generateRefreshToken } from '../utility/generateTokens.js';
 import { BadRequestError, NotFoundError, UnauthorizedError } from '../utility/apiError.js';
 import { config } from '../config/config.js';
+import { uploadToCloudinary } from '../cloudinary/cloudinary.js';
+import { cleanupLocalFile } from '../utility/fileCleanup.js';
 
 const SALTROUNDS = 10;
 
@@ -34,4 +36,20 @@ export const rotateToken = async (token) => {
     role: user.role,
   });
   return accessToken;
+};
+
+export const updateAvatar = async ({ userId, filePath }) => {
+  let uploaded;
+  try {
+    uploaded = await uploadToCloudinary(filePath, 'prepmate/profile');
+    await updateUserAvatar({
+      userId,
+      avatarUrl: uploaded.url,
+      publicId: uploaded.publicId,
+    });
+  } finally {
+    await cleanupLocalFile(filePath);
+  }
+
+  return uploaded;
 };

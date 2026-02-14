@@ -42,8 +42,8 @@ export const login = asyncHandler(async (req, res) => {
 
 export const getCurrentUser = asyncHandler(async (req, res) => {
   return res.status(200).json({
-    message: 'Success',
-    user: req.user,
+    message: 'Current user fetched successfully',
+    data: req.user,
   });
 });
 
@@ -57,15 +57,26 @@ export const rotateToken = asyncHandler(async (req, res) => {
   });
 });
 
-export const logout=asyncHandler(async(req,res)=>{
-  const refreshToken=req.cookies?.refreshToken;
-  if(!refreshToken) throw new UnauthorizedError("Unauthorized request");
-  res.clearCookie('refreshToken',{
-    httpOnly:true,
-    secure:process.env.NODE_ENV==='production',
-    sameSite:'strict'
-  })
+export const logout = asyncHandler(async (req, res) => {
+  const refreshToken = req.cookies?.refreshToken;
+  if (!refreshToken) throw new UnauthorizedError('Unauthorized request');
+  res.clearCookie('refreshToken', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+  });
   return res.status(200).json({
-    message:"Logged out successfully"
-  })
-})
+    message: 'Logged out successfully',
+  });
+});
+
+export const deleteUser = asyncHandler(async (req, res) => {});
+
+export const uploadProfilePicture = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const file = req.file;
+  if (!userId) throw new UnauthorizedError('Unauthorized request');
+  if (!file) throw new BadRequestError('No file uploaded');
+  const uploaded = await authService.updateAvatar({ userId, filePath: file.path });
+  res.status(200).json({ message: 'Profile uploaded', data: uploaded });
+});
