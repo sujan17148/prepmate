@@ -5,8 +5,10 @@ import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 
 import authRoutes from './routes/authRoute.js';
+import resumeRoutes from './routes/resumeRoute.js';
 import { errorHandler } from './utility/errorHandler.js';
 import { config } from './config/config.js';
+import { verifyJwt } from './middlewares/authMiddlewares.js';
 
 const app = express();
 
@@ -31,13 +33,13 @@ app.use(helmet());
 app.use(morgan('dev'));
 app.use(cookieParser());
 
-
 app.get('/health', (_, res) => {
   res.json({ status: 'ok' });
 });
 
 //apis
 app.use('/api/auth', authRoutes);
+app.use('/api/resume', verifyJwt, resumeRoutes);
 
 //global error handler
 app.use(errorHandler);
