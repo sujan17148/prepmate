@@ -74,9 +74,14 @@ export const deleteUser = asyncHandler(async (req, res) => {});
 
 export const uploadProfilePicture = asyncHandler(async (req, res) => {
   const userId = req.user.id;
+  const oldAvatarPublicId = req.body.oldAvatarPublicId;
   const file = req.file;
   if (!userId) throw new UnauthorizedError('Unauthorized request');
   if (!file) throw new BadRequestError('No file uploaded');
-  const uploaded = await authService.updateAvatar({ userId, filePath: file.path });
+  const uploaded = await authService.updateAvatar({
+    userId,
+    filePath: file.path,
+    oldAvatarPublicId,
+  });
   res.status(200).json({ message: 'Profile uploaded', data: uploaded });
 });

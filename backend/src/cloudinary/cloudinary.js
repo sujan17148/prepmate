@@ -7,9 +7,9 @@ cloudinary.config({
   api_secret: config.cloudinaryApiSecret,
 });
 
-export const uploadToCloudinary = async (filepath,folder="prepmate") => {
+export const uploadToCloudinary = async (filepath, folder = 'prepmate') => {
   try {
-    const result = await cloudinary.uploader.upload(filepath, {  
+    const result = await cloudinary.uploader.upload(filepath, {
       resource_type: 'auto',
       folder,
     });
@@ -25,6 +25,6 @@ export const uploadToCloudinary = async (filepath,folder="prepmate") => {
 };
 
 //pass resource type as raw for pdfs
-export const deleteFromCloudinary = async (publicId, resourceType = 'image') => {
-  return await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
+export const deleteFromCloudinary = async (publicId) => {
+  return await cloudinary.uploader.destroy(publicId);
 };

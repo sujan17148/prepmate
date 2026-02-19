@@ -4,7 +4,7 @@ import { createUser, getUserByEmail, getUserById, updateUserAvatar } from '../mo
 import { generateAccessToken, generateRefreshToken } from '../utility/generateTokens.js';
 import { BadRequestError, NotFoundError, UnauthorizedError } from '../utility/apiError.js';
 import { config } from '../config/config.js';
-import { uploadToCloudinary } from '../cloudinary/cloudinary.js';
+import { deleteFromCloudinary, uploadToCloudinary } from '../cloudinary/cloudinary.js';
 import { cleanupLocalFile } from '../utility/fileCleanup.js';
 
 const SALTROUNDS = 10;
@@ -38,7 +38,7 @@ export const rotateToken = async (token) => {
   return accessToken;
 };
 
-export const updateAvatar = async ({ userId, filePath }) => {
+export const updateAvatar = async ({ userId, filePath, oldAvatarPublicId }) => {
   let uploaded;
   try {
     uploaded = await uploadToCloudinary(filePath, 'prepmate/profile');
@@ -47,6 +47,9 @@ export const updateAvatar = async ({ userId, filePath }) => {
       avatarUrl: uploaded.url,
       publicId: uploaded.publicId,
     });
+    if (oldAvatarPublicId) {
+      await deleteFromCloudinary(oldAvatarPublicId);
+    }
   } finally {
     await cleanupLocalFile(filePath);
   }

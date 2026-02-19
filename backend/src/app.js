@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 
 import authRoutes from './routes/authRoute.js';
 import resumeRoutes from './routes/resumeRoute.js';
+import interviewRoutes from './routes/interviewRoute.js';
 import { errorHandler } from './utility/errorHandler.js';
 import { config } from './config/config.js';
 import { verifyJwt } from './middlewares/authMiddlewares.js';
@@ -40,6 +41,7 @@ app.get('/health', (_, res) => {
 //apis
 app.use('/api/auth', authRoutes);
 app.use('/api/resume', verifyJwt, resumeRoutes);
+app.use('/api/interview', interviewRoutes);
 
 //global error handler
 app.use(errorHandler);

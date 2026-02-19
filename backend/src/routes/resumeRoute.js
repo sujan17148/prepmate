@@ -5,6 +5,8 @@ import { UPLOAD_FIELDS } from '../multer/constant.js';
 import * as resumeControllers from '../controllers/resumeControllers.js';
 const router = express.Router();
 
+router.get('/', verifyJwt, resumeControllers.listResumes);
+
 router.post(
   '/upload',
   verifyJwt,

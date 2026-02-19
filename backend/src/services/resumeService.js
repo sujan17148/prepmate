@@ -5,6 +5,7 @@ import { config } from '../config/config.js';
 import fs from 'fs/promises';
 import { PDFParse } from 'pdf-parse';
 import { GoogleGenAI } from '@google/genai';
+import { BadRequestError } from '../utility/apiError.js';
 
 export const extractTextFromResume = async (filePath) => {
   const dataBuffer = await fs.readFile(filePath);
@@ -14,28 +15,39 @@ export const extractTextFromResume = async (filePath) => {
 };
 
 export const summarizeResume = async (rawText) => {
-  try {
-    const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
+  const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
+  const prompt = `
+    Create very short resume snapshot. Include ALL: skills, experience, projects, achievements. No names/education/personal info.
+    Format: "X yrs [roles/companies]; Skills: [list]; Projects: [tech+results]; Achievements: [metrics]"
+    Resume: ${rawText}`;
 
-    const prompt = `
-     Extract a concise professional summary from the following resume text.
-     Include skills, experience, projects, internships, and key achievements.
-     Return a single paragraph under 100 words.
-
-     Resume text:
-     ${rawText}`;
-
-    const response = await ai.models.generateContent({
-      model: 'gemini-3-flash-preview',
-      contents: prompt,
-      config: { temperature: 0.2 },
-    });
-
-    return response?.text || rawText; // fallback to full text
-  } catch (err) {
-    console.warn('AI summary generation failed, returning full text as summary', err);
-    return rawText; // fallback
+  for (let retry = 0; retry < 2; retry++) {
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-2.5-flash',
+        contents: prompt,
+        config: { temperature: 0.05 },
+      });
+      const summary = response?.text?.trim();
+      if (summary && summary.length > 10) {
+        return summary;
+      }
+    } catch (err) {
+      console.warn(`AI attempt ${retry + 1} failed:`, err?.message);
+    }
   }
+  return rawText;
+};
+
+export const getResumes = async (userId) => {
+  return await resumeModel.getResumes(userId);
+};
+
+export const getResumeSummary = async (resumeId) => {
+  const resume = await resumeModel.getResumeSummary(resumeId);
+  if (!resume) throw new NotFoundError(`Resume with id ${resumeId} not found`);
+  if (!resume.summary) throw new BadRequestError('Resume summary not available yet');
+  return resume.summary;
 };
 
 export const uploadResume = async ({ userId, filePath, originalName, fileSize, fileType }) => {
