@@ -1,17 +1,19 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
-import { createUser, getUserByEmail, getUserById } from '../models/userModels.js';
+import { createUser, getUserByEmail, getUserById, updateUserAvatar } from '../models/userModels.js';
 import { generateAccessToken, generateRefreshToken } from '../utility/generateTokens.js';
 import { BadRequestError, NotFoundError, UnauthorizedError } from '../utility/apiError.js';
 import { config } from '../config/config.js';
+import { deleteFromCloudinary, uploadToCloudinary } from '../cloudinary/cloudinary.js';
+import { cleanupLocalFile } from '../utility/fileCleanup.js';
 
 const SALTROUNDS = 10;
 
-export const registerUser = async ({ fname, lname, email, password }) => {
+export const registerUser = async ({ firstName, lastName, email, password }) => {
   const existingUser = await getUserByEmail(email);
   if (existingUser) throw new BadRequestError('Email already exists');
   const passwordHash = await bcrypt.hash(password, SALTROUNDS);
-  return await createUser({ fname, lname, email, password: passwordHash });
+  return await createUser({ firstName, lastName, email, password: passwordHash });
 };
 
 export const login = async ({ email, password }) => {
@@ -34,4 +36,23 @@ export const rotateToken = async (token) => {
     role: user.role,
   });
   return accessToken;
+};
+
+export const updateAvatar = async ({ userId, filePath, oldAvatarPublicId }) => {
+  let uploaded;
+  try {
+    uploaded = await uploadToCloudinary(filePath, 'prepmate/profile');
+    await updateUserAvatar({
+      userId,
+      avatarUrl: uploaded.url,
+      publicId: uploaded.publicId,
+    });
+    if (oldAvatarPublicId) {
+      await deleteFromCloudinary(oldAvatarPublicId);
+    }
+  } finally {
+    await cleanupLocalFile(filePath);
+  }
+
+  return uploaded;
 };
