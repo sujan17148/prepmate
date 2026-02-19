@@ -7,6 +7,7 @@ import axios, {
 } from 'axios';
 import { jwtDecode } from 'jwt-decode';
 import { queryClient } from './queryClient';
+import { getCurrentAccessToken } from '@api/auth';
 
 export const apiClient = axios.create({
   baseURL: config.apiUrl,
@@ -30,9 +31,7 @@ const isTokenExpired = (token: string | null): boolean => {
 
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
-    // const token = getCurrentAccessToken();
-    const token = 'skfjsl';
-
+    const token = getCurrentAccessToken();
     // Only add token if it exists and is not expired
     if (token && !isTokenExpired(token)) {
       const headers = AxiosHeaders.from(config.headers ?? {});
