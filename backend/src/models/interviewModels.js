@@ -17,7 +17,6 @@ export const createInterviewTable = async () => {
   question_status TEXT CHECK question_status IN ('pending','generating','ready','failed')
   NOT NULLL DEFAULT 'pending'
 
-  scheduled_at TIMESTAMP NOT NULL DEFAULT NOW(),
   started_at TIMESTAMP,
   finished_at TIMESTAMP,
 
@@ -38,14 +37,21 @@ export const changeQuestionStatus = async ({ status, interviewId }) => {
 };
 
 export const scheduleInterview = async (interviewPayload) => {
-  const { userId, summary, role, difficultyLevel, scheduledAt } = interviewPayload;
+  const { userId, summary, role, difficultyLevel } = interviewPayload;
   const query = `
     INSERT INTO interviews 
-      (user_id, summary_snapshot, role, difficulty_level,scheduled_at)
-    VALUES ($1, $2, $3, $4, COALESCE($5, NOW()))
+      (user_id, summary_snapshot, role, difficulty_level)
+    VALUES ($1, $2, $3, $4)
     RETURNING *;
   `;
-  const values = [userId, summary, role, difficultyLevel, scheduledAt ?? null];
+  const values = [userId, summary, role, difficultyLevel];
   const { rows } = await pool.query(query, values);
-  return rows[0];
+  return rows[0] ?? null;
+};
+
+export const getInterview = async (interviewId) => {
+  const query = `SELECT * FROM interviews WHERE id=$1 `;
+  const values = [interviewId];
+  const { rows } = await pool.query(query, values);
+  return rows[0] ?? null;
 };

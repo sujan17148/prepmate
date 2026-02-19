@@ -38,3 +38,10 @@ export const insertManyQuestions = async (questions) => {
   const { rows } = await pool.query(query, values);
   return rows;
 };
+
+export const listInterviewQuestions = async (interviewId) => {
+  const query = `SELECT id,interview_id,question_text,question_order FROM interview_questions WHERE interview_id=$1`;
+  const values = [interviewId];
+  const { rows } = await pool.query(query, values);
+  return rows;
+};

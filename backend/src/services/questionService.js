@@ -6,12 +6,6 @@ import { ApiError } from '../utility/apiError.js';
 export const generateQuestions = async (payload, maxRetries = 2) => {
   const { summary, role, difficultyLevel } = payload;
   const groq = new Groq({ apiKey: config.groqApiKey });
-  //   const prompt = `2 questions from resume: ${summary}
-  // Use CV skills/projects first (${role} secondary)
-  // ${difficultyLevel} = CV-relative
-
-  // **VALID JSON ONLY:** [{"question":"q1"},{"question":"q2"}]`;
-
   const prompt = `Generate EXACTLY 15 verbal interview questions from CV: ${summary}
 Role: ${role} (${difficultyLevel})
 
@@ -32,7 +26,6 @@ Skip coding questions that requires writing code
       const response = await groq.chat.completions.create({
         model: 'llama-3.1-8b-instant',
         messages: [{ role: 'user', content: prompt }],
-        // max_tokens: 120,
         max_tokens: 700,
         temperature: 0,
       });

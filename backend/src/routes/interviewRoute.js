@@ -17,5 +17,6 @@ router.post(
   interviewControllers.scheduleInterview,
 );
 
+router.post('/:id/start', verifyJwt, interviewControllers.startInterview);
 
 export default router;

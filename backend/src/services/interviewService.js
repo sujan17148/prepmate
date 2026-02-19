@@ -1,6 +1,15 @@
 import * as resumeService from '../services/resumeService.js';
 import * as interviewModel from '../models/interviewModels.js';
+import * as questionModel from '../models/questionModels.js';
 import * as questionService from '../services/questionService.js';
+import { BadRequestError } from 'groq-sdk';
+
+const getStatusMessage = (status) =>
+  ({
+    generating: 'Generating questions in background...',
+    failed: 'Question generation failed',
+    ready: 'Questions ready!',
+  })[status] || 'Unknown status';
 
 export const changeQuestionStatus = async ({ interviewId, status = null }) => {
   const updated = await interviewModel.changeQuestionStatus({
@@ -46,7 +55,7 @@ export const generateQuestionsInBackground = async ({
 };
 
 export const scheduleInterview = async (payload) => {
-  const { userId, role, difficultyLevel, resumeFile, resumeId, scheduledAt } = payload;
+  const { userId, role, difficultyLevel, resumeFile, resumeId } = payload;
 
   let summary;
   if (resumeFile) {
@@ -69,7 +78,6 @@ export const scheduleInterview = async (payload) => {
     role,
     difficultyLevel,
     summary,
-    scheduledAt: scheduledAt,
   };
 
   const interview = await interviewModel.scheduleInterview(interviewPayload);
@@ -83,4 +91,34 @@ export const scheduleInterview = async (payload) => {
   });
 
   return interview;
+};
+
+export const startInterview = async (interviewId) => {
+  const interview = await interviewModel.getInterview(interviewId);
+  if (!interview) throw new BadRequestError('Interview does not exist');
+  if (interview.question_status === 'pending') throw new ApiError('Interview scheduling failed');
+
+  if (interview.question_status === 'failed') {
+    generateQuestionsInBackground({
+      interviewId: interview.id,
+      role: interview.role,
+      summary: interview.summary_snapshot,
+      difficultyLevel: interview.difficulty_level,
+    }).catch((err) => {
+      console.log('failed to trigger question regeneration', err);
+    });
+  }
+
+  const questions =
+    interview.question_status === 'ready'
+      ? await questionModel.listInterviewQuestions(interviewId)
+      : [];
+
+  return {
+    message: getStatusMessage(interview.question_status),
+    data: {
+      questionStatus: interview.question_status,
+      questions,
+    },
+  };
 };
