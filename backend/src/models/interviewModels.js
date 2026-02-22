@@ -11,11 +11,13 @@ export const createInterviewTable = async () => {
   difficulty_level TEXT CHECK (difficulty IN ('easy', 'medium', 'hard')) NOT NULL,
 
   status TEXT CHECK (
-    status IN ('scheduled', 'in_progress', 'cancelled',  'completed')
+    status IN ('scheduled', 'in_progress', 'abandoned', 'completed')
   ) NOT NULL DEFAULT 'scheduled',
 
   question_status TEXT CHECK question_status IN ('pending','generating','ready','failed')
   NOT NULLL DEFAULT 'pending'
+
+  answer_count INT NOT NULL DEFAULT 0,
 
   started_at TIMESTAMP,
   finished_at TIMESTAMP,
@@ -31,6 +33,20 @@ export const createInterviewTable = async () => {
 
 export const changeQuestionStatus = async ({ status, interviewId }) => {
   const query = `UPDATE interviews SET question_status=COALESCE($1,question_status), updated_at = NOW() WHERE id=$2 RETURNING id,question_status`;
+  const values = [status, interviewId];
+  const { rows } = await pool.query(query, values);
+  return rows[0] ?? null;
+};
+
+export const changeAnswerCount = async ({ status, interviewId }) => {
+  const query = `UPDATE interviews SET  answer_count=COALESCE($1,answer_count), updated_at = NOW() WHERE id=$2 RETURNING id,answer_count`;
+  const values = [status, interviewId];
+  const { rows } = await pool.query(query, values);
+  return rows[0] ?? null;
+};
+
+export const changeInterviewStatus = async ({ status, interviewId }) => {
+  const query = `UPDATE interviews SET status=COALESCE($1,status), updated_at = NOW() WHERE id=$2 RETURNING id,status`;
   const values = [status, interviewId];
   const { rows } = await pool.query(query, values);
   return rows[0] ?? null;
@@ -54,4 +70,59 @@ export const getInterview = async (interviewId) => {
   const values = [interviewId];
   const { rows } = await pool.query(query, values);
   return rows[0] ?? null;
+};
+
+export const updateStatus = async (interviewId, status, extra = {}) => {
+  const { startedAt = null, finishedAt = null } = extra;
+
+  const query = `
+    UPDATE interviews
+    SET status = $2,
+        started_at = COALESCE($3, started_at),
+        finished_at = COALESCE($4, finished_at),
+        updated_at = NOW()
+    WHERE id = $1
+    RETURNING *;
+  `;
+
+  const values = [interviewId, status, startedAt, finishedAt];
+
+  const { rows } = await pool.query(query, values);
+  return rows[0];
+};
+
+export const resetInterview = async (interviewId) => {
+  const query = `
+    UPDATE interviews
+    SET
+      status = 'scheduled',
+      question_status = 'ready',
+      answer_count = 0,
+      started_at = NULL,
+      finished_at = NULL,
+      updated_at = NOW()
+    WHERE id = $1
+  `;
+  return pool.query(query, [interviewId]);
+};
+
+export const incrementAnswerCount = async (interviewId) => {
+  const query = `
+    UPDATE interviews
+    SET answer_count = answer_count + 1
+    WHERE id = $1;
+  `;
+  return await pool.query(query, [interviewId]);
+};
+
+export const updateQuestionsCount = async (interviewId, questionCount) => {
+  const query = `
+    UPDATE interviews
+    SET questions_count = $2,
+        updated_at = NOW()
+    WHERE id = $1
+    RETURNING *;
+  `;
+  const { rows } = await pool.query(query, [interviewId, questionCount]);
+  return rows[0];
 };

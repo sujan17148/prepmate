@@ -5,7 +5,7 @@ import { config } from '../config/config.js';
 import fs from 'fs/promises';
 import { PDFParse } from 'pdf-parse';
 import { GoogleGenAI } from '@google/genai';
-import { BadRequestError } from '../utility/apiError.js';
+import { BadRequestError, NotFoundError } from '../utility/apiError.js';
 
 export const extractTextFromResume = async (filePath) => {
   const dataBuffer = await fs.readFile(filePath);

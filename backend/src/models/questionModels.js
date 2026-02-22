@@ -15,6 +15,9 @@ export const createQuestionTable = async () => {
     REFERENCES interviews(id)
     ON DELETE CASCADE,
 
+  CONSTRAINT uq_question_interview
+    UNIQUE (id, interview_id)
+
   CONSTRAINT unique_question_order
     UNIQUE (interview_id, question_order)
 );`;

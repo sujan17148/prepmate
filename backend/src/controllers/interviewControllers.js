@@ -30,11 +30,35 @@ export const startInterview = asyncHandler(async (req, res) => {
   const interviewId = req.params.id;
   if (!interviewId) throw new BadRequestError('Interview id is required');
 
-  const results = await interviewService.startInterview(interviewId);
+  const interview = await interviewService.startInterview(interviewId);
+  res.status(200).json({ message: 'Interview started', data: interview });
+});
 
-  const statusCode = results.data.questionStatus === 'ready' ? 200 : 202;
-  return res.status(statusCode).json({
-    message: results.message,
-    data: results.data,
+export const endInterview = asyncHandler(async (req, res) => {
+  const interviewId = req.params.id;
+  if (!interviewId) throw new BadRequestError('Interview id is required');
+  const updatedInterview = await interviewService.endInterview(interviewId);
+
+  res.status(200).json({
+    message: `Interview ${updatedInterview.status}`,
+    data: updatedInterview,
+  });
+});
+
+export const resumeInterview = asyncHandler(async (req, res) => {
+  const interviewId = req.params.id;
+  if (!interviewId) throw new BadRequestError('Interview id is required');
+  const interview = await interviewService.resumeInterview(interviewId);
+  res.status(200).json({
+    message: 'Interview resumed successfully',
+    data: interview,
+  });
+});
+export const retakeInterview = asyncHandler(async (req, res) => {
+  const interviewId = req.params.id;
+  if (!interviewId) throw new BadRequestError('Interview id is required');
+  await interviewService.retakeInterview(interviewId);
+  res.status(200).json({
+    message: 'Interview reset successfully',
   });
 });

@@ -1,58 +1,8 @@
 import * as resumeService from '../services/resumeService.js';
 import * as interviewModel from '../models/interviewModels.js';
-import * as questionModel from '../models/questionModels.js';
 import * as questionService from '../services/questionService.js';
-import { BadRequestError } from 'groq-sdk';
-
-const getStatusMessage = (status) =>
-  ({
-    generating: 'Generating questions in background...',
-    failed: 'Question generation failed',
-    ready: 'Questions ready!',
-  })[status] || 'Unknown status';
-
-export const changeQuestionStatus = async ({ interviewId, status = null }) => {
-  const updated = await interviewModel.changeQuestionStatus({
-    interviewId,
-    status,
-  });
-  if (!updated) {
-    throw new NotFoundError('Interview not found');
-  }
-  return updated;
-};
-
-export const generateQuestionsInBackground = async ({
-  interviewId,
-  role,
-  summary,
-  difficultyLevel,
-}) => {
-  try {
-    await changeQuestionStatus({
-      interviewId,
-      status: 'generating',
-    });
-
-    await questionService.generateAndSaveQuestions({
-      interviewId,
-      role,
-      summary,
-      difficultyLevel,
-    });
-
-    await changeQuestionStatus({
-      interviewId,
-      status: 'ready',
-    });
-  } catch (err) {
-    console.log('error in background save : ', err);
-    await changeQuestionStatus({
-      interviewId,
-      status: 'failed',
-    });
-  }
-};
+import * as answerModel from '../models/answerModels.js';
+import { BadRequestError, NotFoundError } from '../utility/apiError.js';
 
 export const scheduleInterview = async (payload) => {
   const { userId, role, difficultyLevel, resumeFile, resumeId } = payload;
@@ -83,7 +33,7 @@ export const scheduleInterview = async (payload) => {
   const interview = await interviewModel.scheduleInterview(interviewPayload);
 
   //fire and forget
-  generateQuestionsInBackground({
+  questionService.generateQuestionsInBackground({
     interviewId: interview.id,
     role,
     summary,
@@ -95,30 +45,51 @@ export const scheduleInterview = async (payload) => {
 
 export const startInterview = async (interviewId) => {
   const interview = await interviewModel.getInterview(interviewId);
-  if (!interview) throw new BadRequestError('Interview does not exist');
-  if (interview.question_status === 'pending') throw new ApiError('Interview scheduling failed');
+  if (!interview) throw new NotFoundError('Interview does not exist');
+  if (interview.status !== 'scheduled') {
+    throw new BadRequestError('Interview already started or finished');
+  }
+  return interviewModel.updateStatus(interviewId, 'in_progress', { startedAt: new Date() });
+};
 
-  if (interview.question_status === 'failed') {
-    generateQuestionsInBackground({
-      interviewId: interview.id,
-      role: interview.role,
-      summary: interview.summary_snapshot,
-      difficultyLevel: interview.difficulty_level,
-    }).catch((err) => {
-      console.log('failed to trigger question regeneration', err);
-    });
+export const endInterview = async (interviewId) => {
+  const interview = await interviewModel.getInterview(interviewId);
+  if (!interview) throw new NotFoundError('Interview not found');
+
+  if (interview.status !== 'in_progress') {
+    throw new BadRequestError('Only in-progress interviews can be ended');
   }
 
-  const questions =
-    interview.question_status === 'ready'
-      ? await questionModel.listInterviewQuestions(interviewId)
-      : [];
+  const newStatus =
+    interview.answer_count === interview.questions_count ? 'completed' : 'abandoned';
 
-  return {
-    message: getStatusMessage(interview.question_status),
-    data: {
-      questionStatus: interview.question_status,
-      questions,
-    },
-  };
+  return await interviewModel.updateStatus(interviewId, newStatus, { finishedAt: new Date() });
+};
+
+export const resumeInterview = async (interviewId) => {
+  const interview = await interviewModel.getInterview(interviewId);
+  if (!interview) throw new NotFoundError('Interview not found');
+
+  if (interview.status === 'completed')
+    throw new BadRequestError('Completed interviewes cannot be resumed');
+
+  if (interview.status === 'in_progress')
+    throw new BadRequestError('Interview is already in progress');
+
+  if (interview.status === 'scheduled' || interview.status === 'abandoned') {
+    return interviewModel.updateStatus(interviewId, 'in_progress', { startedAt: new Date() });
+  }
+};
+
+export const retakeInterview = async (interviewId) => {
+  const interview = await interviewModel.getInterview(interviewId);
+  if (!interview) throw new NotFoundError('Interview not found');
+  if (interview.status === 'in_progress')
+    throw new BadRequestError('Interview is already in progress');
+  if (interview.status === 'scheduled') throw new BadRequestError('Interview has not started yet');
+  if (interview.status === 'completed' || interview.status === 'abandoned') {
+    await answerModel.deleteAnswers(interviewId);
+    await interviewModel.resetInterview(interviewId);
+    return;
+  }
 };
