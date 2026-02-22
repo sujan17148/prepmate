@@ -1,73 +1,87 @@
+import { fetchInterviewSummary } from '@/api/dashboard';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import type { MetricsCardProps } from '@/components/ui/metricsCard';
-import MetricsCard from '@/components/ui/metricsCard';
+import MetricsCard, { MetricsCardSkeleton } from '@/components/ui/metricsCard';
 import { useAuthContext } from '@/context/authContext';
-import { Award, BarChart3, Eye, FileCheck, Mic, TrendingUp, Upload } from 'lucide-react';
+import { APP_QUERY_KEYS } from '@/lib/queryKeys';
+import { extractError } from '@/utility/extractError';
+import { useQuery } from '@tanstack/react-query';
+import { CheckCircle, History, Info, Mic, RotateCcw, TrendingUp, Upload } from 'lucide-react';
 import { Link } from 'react-router-dom';
-
-const stats: MetricsCardProps[] = [
-  {
-    title: 'Total Interviews',
-    value: 12,
-    description: 'Interviews conducted by the user',
-    icon: Mic,
-    iconClass: 'bg-indigo-500/20 text-indigo-700',
-  },
-  {
-    title: 'Average Score',
-    value: '78%',
-    description: 'Average score across all interviews',
-    icon: TrendingUp,
-    iconClass: 'bg-emerald-500/20 text-emerald-700',
-  },
-  {
-    title: 'Resume Uploads',
-    value: 5,
-    description: 'Total resumes uploaded by the user',
-    icon: Eye,
-    iconClass: 'bg-amber-500/20 text-amber-700',
-  },
-  {
-    title: 'Skill Rating',
-    value: 'B+',
-    description: 'AI-assessed skill rating from resumes',
-    icon: Award,
-    iconClass: 'bg-pink-500/20 text-pink-700',
-  },
-];
 
 const quickActions = [
   {
     label: 'Start Interview',
     description: 'Practice with AI interviewer',
     icon: Mic,
-    to: '/interview',
+    to: '/interview/schedule',
     gradient: 'gradient-primary',
   },
   {
-    label: 'Upload Resume',
-    description: 'Analyze & improve your CV',
+    label: 'Analyze Resume',
+    description: 'Match your resume against a job description',
     icon: Upload,
-    to: '/resume-upload',
+    to: '/resume-analyze',
     gradient: 'gradient-secondary',
   },
   {
-    label: 'Build Resume',
-    description: 'Create ATS-friendly resume',
-    icon: FileCheck,
-    to: '/resume-create',
+    label: 'Interview History',
+    description: 'Resume, retake, or review past interviews',
+    icon: History,
+    to: '/interviews',
     gradient: 'gradient-primary',
   },
   {
-    label: 'View Feedback',
-    description: 'Review past performance',
-    icon: BarChart3,
-    to: '/feedback',
+    label: 'Interview Readiness',
+    description: 'Tips, rules, and best practices before you start',
+    icon: Info,
+    to: '/interview-guide',
     gradient: 'gradient-secondary',
   },
 ];
 
 export default function Dashboard() {
   const { currentUser } = useAuthContext();
+  const {
+    data: interviewSummary,
+    isLoading: isInterviewSummaryLoading,
+    error: interviewSummaryError,
+  } = useQuery({
+    queryKey: APP_QUERY_KEYS.interview.summary,
+    queryFn: fetchInterviewSummary,
+    staleTime: 5 * 60 * 1000,
+  });
+  const stats: MetricsCardProps[] = [
+    {
+      title: 'Total Interviews',
+      value: interviewSummary?.total ?? 0,
+      description: 'All interviews you’ve created so far',
+      icon: Mic,
+      iconClass: 'bg-indigo-500/20 text-indigo-700',
+    },
+    {
+      title: 'Completed Interviews',
+      value: interviewSummary?.completed ?? 0,
+      description: 'Interviews successfully finished and evaluated',
+      icon: CheckCircle,
+      iconClass: 'bg-green-500/20 text-green-700',
+    },
+    {
+      title: 'Abandoned Interviews',
+      value: interviewSummary?.abandoned ?? 0,
+      description: 'You can resume or retake these interviews anytime',
+      icon: RotateCcw,
+      iconClass: 'bg-amber-500/20 text-amber-700',
+    },
+    {
+      title: 'Average Score',
+      value: interviewSummary?.averageScore ?? 0,
+      description: 'Your overall performance across completed interviews',
+      icon: TrendingUp,
+      iconClass: 'bg-emerald-500/20 text-emerald-700',
+    },
+  ];
+
   return (
     <div className="max-w-7xl py-5 px-3 mx-auto space-y-5">
       <div>
@@ -83,19 +97,30 @@ export default function Dashboard() {
           Here's an overview of your interview preparation progress.
         </p>
       </div>
+      {interviewSummaryError && (
+        <Alert variant="destructive">
+          <AlertTitle>Unable to load interview summary</AlertTitle>
+          <AlertDescription>{extractError(interviewSummaryError)}</AlertDescription>
+        </Alert>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-5">
-        {stats.map((stat) => {
-          return (
-            <MetricsCard
-              key={stat.title}
-              title={stat.title}
-              value={stat.value}
-              description={stat.description}
-              icon={stat.icon}
-              iconClass={stat.iconClass}
-            />
-          );
-        })}
+        {isInterviewSummaryLoading &&
+          Array.from({ length: 4 }).map((_, index) => <MetricsCardSkeleton key={index} />)}
+        {!isInterviewSummaryLoading &&
+          !interviewSummaryError &&
+          interviewSummary &&
+          stats.map((stat) => {
+            return (
+              <MetricsCard
+                key={stat.title}
+                title={stat.title}
+                value={stat.value}
+                description={stat.description}
+                icon={stat.icon}
+                iconClass={stat.iconClass}
+              />
+            );
+          })}
       </div>
 
       {/* Quick Actions */}
@@ -112,7 +137,7 @@ export default function Dashboard() {
                     <action.icon className="h-5 w-5 text-primary-foreground" />
                   </div>
                   <h3 className="font-semibold text-sm">{action.label}</h3>
-                  <p className="text-xs text-muted-foreground mt-1">{action.description}</p>
+                  <p className="text-xs text-muted-foreground mt-1 truncate">{action.description}</p>
                 </div>
               </Link>
             </div>

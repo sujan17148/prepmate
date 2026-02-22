@@ -1,12 +1,12 @@
-export const AUTH_QUERY_KEYS = {
-  root: ['auth'],
-  me: ['auth', 'me'],
-};
-
 export const APP_QUERY_KEYS = {
-  root:["app"],
-  resume:{
-    root:["app","resume"],
-    list:["app","resume","list"],
-  }
+  root: ['app'] as const,
+  resume: {
+    root: ['app', 'resume'] as const,
+    list: ['app', 'resume', 'list'] as const,
+  },
+  interview: {
+    root: ['app', 'interview'] as const,
+    summary: ['app', 'interview', 'summary'] as const,
+    listQuestions: (params: { interviewId?: string }) => ['app', 'interview', params] as const,
+  },
 };
