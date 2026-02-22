@@ -5,6 +5,9 @@ import { UPLOAD_FIELDS } from '../multer/constant.js';
 import * as interviewControllers from '../controllers/interviewControllers.js';
 const router = express.Router();
 
+router.get('/', verifyJwt, interviewControllers.listUsersInterviews);
+router.get('/summary', verifyJwt, interviewControllers.getUsersInterviewSummary);
+
 router.post(
   '/schedule',
   verifyJwt,

@@ -4,6 +4,23 @@ import * as questionService from '../services/questionService.js';
 import * as answerModel from '../models/answerModels.js';
 import { BadRequestError, NotFoundError } from '../utility/apiError.js';
 
+export const getUsersInterviewSummary = async (userId) => {
+  const stats = {
+    total: 0,
+    completed: 0,
+    abandoned: 0,
+    averageScore: 0,
+  };
+  const summary = await interviewModel.getUsersInterviewSummary(userId);
+  for (const row of summary) {
+    const count = Number(row.count);
+    stats.total += count;
+    if (row.status === 'completed') stats.completed = count;
+    if (row.status === 'abandoned') stats.abandoned = count;
+  }
+  return stats;
+};
+
 export const scheduleInterview = async (payload) => {
   const { userId, role, difficultyLevel, resumeFile, resumeId } = payload;
 

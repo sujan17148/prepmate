@@ -31,6 +31,18 @@ export const createInterviewTable = async () => {
   await pool.query(query);
 };
 
+export const listUsersInterviews = async (userId) => {
+  const query = `SELECT * FROM interviews WHERE user_id=$1`;
+  const { rows } = await pool.query(query, [userId]);
+  return rows;
+};
+
+export const getUsersInterviewSummary = async (userId) => {
+  const query = `SELECT status, COUNT(id) FROM interviews WHERE user_id=$1 GROUP BY status`;
+  const { rows } = await pool.query(query, [userId]);
+  return rows;
+};
+
 export const changeQuestionStatus = async ({ status, interviewId }) => {
   const query = `UPDATE interviews SET question_status=COALESCE($1,question_status), updated_at = NOW() WHERE id=$2 RETURNING id,question_status`;
   const values = [status, interviewId];

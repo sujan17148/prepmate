@@ -2,6 +2,19 @@ import { UPLOAD_FIELDS } from '../multer/constant.js';
 import { BadRequestError, UnauthorizedError } from '../utility/apiError.js';
 import { asyncHandler } from '../utility/asyncHandler.js';
 import * as interviewService from '../services/interviewService.js';
+import * as interviewModel from '../models/interviewModels.js';
+
+export const listUsersInterviews = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const interviews = await interviewModel.listUsersInterviews(userId);
+  return res.status(200).json({ message: 'Interviews fetched successfully', data: interviews });
+});
+
+export const getUsersInterviewSummary = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const interviewStats = await interviewService.getUsersInterviewSummary(userId);
+  return res.status(200).json({ message: 'Summary fetched successfully', data: interviewStats });
+});
 
 export const scheduleInterview = asyncHandler(async (req, res) => {
   const resumeFile = req?.files?.[UPLOAD_FIELDS.RESUME]?.[0];
