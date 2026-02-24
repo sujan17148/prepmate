@@ -26,7 +26,7 @@ export default function Modal({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className={className}>
-        <DialogHeader>
+        <DialogHeader className="border-b border-b-border pb-1 sticky top-0">
           <DialogTitle>{title}</DialogTitle>
           {subtitle && <DialogDescription>{subtitle}</DialogDescription>}
         </DialogHeader>

@@ -1,6 +1,320 @@
-import { useParams } from 'react-router-dom';
+import {
+  endInterview,
+  getInterviewQuestions,
+  resumeInterview,
+  retakeInterview,
+  saveAnswer,
+  startInterview,
+  type Interview,
+  type UserAnswer,
+} from '@/api/interview';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import Modal from '@/components/ui/modal';
+import AiMicCard from '@/features/interview/components/aiMicCard';
+import UserProfileCard from '@/features/interview/components/userProfileCard';
+import { useVoice } from '@/hooks/useVoice';
+import { APP_QUERY_KEYS } from '@/lib/queryKeys';
+import { extractError } from '@/utility/extractError';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Loader, Mic, Phone } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import AppLogo from '@/assets/appLogo.png';
+import {
+  ErrorState,
+  FailedState,
+  GeneratingState,
+  LoadingState,
+} from '@/features/interview/components/interviewStates';
 
 export default function Interview() {
   const { id: interviewId } = useParams();
-  return <h1>interview page</h1>;
+  const navigate = useNavigate();
+
+  const interviewDataQuery = useQuery({
+    queryKey: APP_QUERY_KEYS.interview.listQuestions({ interviewId }),
+    queryFn: () => getInterviewQuestions(interviewId!),
+    refetchInterval: (query) => {
+      return query.state.data?.interview?.questionStatus === 'generating' ? 1000 : false;
+    },
+    refetchIntervalInBackground: true,
+    staleTime: 0,
+    enabled: !!interviewId,
+  });
+
+  const questions = interviewDataQuery?.data?.questions;
+  const isInterviewDataLoading = interviewDataQuery?.isLoading || interviewDataQuery.isPending;
+  const interviewDataError = interviewDataQuery?.error;
+
+  const [localInterview, setLocalInterview] = useState<Interview | null>(null);
+  const [localQuestionIndex, setLocalQuestionIndex] = useState(1);
+
+  useEffect(() => {
+    if (!interviewDataQuery?.data || !interviewDataQuery?.data?.interview) return;
+    const interview = interviewDataQuery.data.interview;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLocalInterview(interview);
+    setLocalQuestionIndex(interview.answerCount + 1);
+  }, [interviewDataQuery?.data]);
+
+  const {
+    speak,
+    stopListening,
+    speakOnly,
+    stopSpeaking,
+    voiceStatus,
+    setVoiceStatus,
+    debouncedTranscript,
+  } = useVoice();
+
+  const [interviewError, setInterviewError] = useState<string | null>(null);
+  const isInterviewError = voiceStatus === 'error' || !!interviewError;
+
+  const startInterviewMutation = useMutation({
+    mutationFn: (interviewId: string) => startInterview(interviewId),
+    onMutate: () => {
+      setLocalInterview((prev) => (prev ? { ...prev, status: 'in_progress' } : prev));
+      setInterviewError(null);
+    },
+    onSuccess: () => {
+      const firstQuestion = questions?.find((q) => q.questionOrder === 1);
+      if (!firstQuestion) return;
+      speak(
+        `Welcome! Let's get started with your interview. Here's your first question: ${firstQuestion.questionText}`,
+      );
+    },
+    onError: (err) => {
+      setLocalInterview((prev) => (prev ? { ...prev, status: 'scheduled' } : prev));
+      setInterviewError(extractError(err) || 'Something went wrong');
+    },
+  });
+
+  const endInterviewMutation = useMutation({
+    mutationFn: (interviewId: string) => endInterview(interviewId),
+    onMutate: () => {
+      stopListening();
+      stopSpeaking();
+      setVoiceStatus('idle');
+    },
+    onSuccess: () => {
+      setInterviewError(null);
+      navigate(`/interview/${interviewId}/feedback`);
+    },
+    onError: (err) => {
+      const errorMessage = extractError(err) || 'Something went wrong';
+      setInterviewError(errorMessage);
+    },
+  });
+
+  const resumeInterviewMutation = useMutation({
+    mutationFn: (interviewId: string) => resumeInterview(interviewId),
+    onMutate: () => {
+      setLocalInterview((prev) => (prev ? { ...prev, status: 'in_progress' } : prev));
+      setInterviewError(null);
+    },
+    onSuccess: () => {
+      const currentQuestion = questions?.find((q) => q.questionOrder === localQuestionIndex);
+      if (currentQuestion) speak(currentQuestion.questionText);
+    },
+    onError: (err) => {
+      setLocalInterview((prev) => (prev ? { ...prev, status: 'abandoned' } : prev));
+      setInterviewError(extractError(err) || 'Something went wrong');
+    },
+  });
+
+  const retakeInterviewMutation = useMutation({
+    mutationFn: (interviewId: string) => retakeInterview(interviewId),
+    onSuccess: () => {
+      setInterviewError(null);
+      setLocalQuestionIndex(1);
+      setLocalInterview((prev) =>
+        prev ? { ...prev, answerCount: 0, status: 'in_progress' } : prev,
+      );
+      const firstQuestion = questions?.find((q) => q.questionOrder === 1);
+      if (firstQuestion) speak(firstQuestion.questionText);
+    },
+    onError: (err) => {
+      setInterviewError(extractError(err) || 'Something went wrong');
+    },
+  });
+
+  const saveAnswerMutation = useMutation({
+    mutationFn: (payload: UserAnswer) => saveAnswer(payload),
+    onMutate: () => {
+      setVoiceStatus('processing');
+    },
+    onSuccess: (_, payload) => {
+      if (!localInterview || !questions) return;
+
+      const nextIndex = payload.questionOrder + 1;
+      const nextQuestion = questions.find((q) => q.questionOrder === nextIndex);
+
+      setLocalQuestionIndex(nextIndex);
+      setLocalInterview((prev) =>
+        prev ? { ...prev, answerCount: (prev.answerCount ?? 0) + 1 } : prev,
+      );
+      setVoiceStatus('idle');
+      if (!nextQuestion) {
+        speakOnly('Thank you, the interview is complete.');
+        endInterviewMutation.mutate(localInterview.id);
+        return;
+      }
+      speak(nextQuestion.questionText);
+    },
+    onError: (err) => {
+      setInterviewError(extractError(err) || 'Something went wrong');
+    },
+  });
+
+  const handleErrorResume = () => {
+    setInterviewError(null);
+    setVoiceStatus('idle');
+    const currentQuestion = questions?.find((q) => q.questionOrder === localQuestionIndex);
+    if (currentQuestion) speak(currentQuestion.questionText);
+  };
+
+  useEffect(() => {
+    if (!localInterview || !questions || !debouncedTranscript) return;
+    stopListening();
+    const question = questions.find((q) => q.questionOrder === localQuestionIndex);
+    if (!question) return;
+    saveAnswerMutation.mutate({
+      interviewId: localInterview.id,
+      questionOrder: localQuestionIndex,
+      answer: debouncedTranscript,
+      questionId: question.id,
+    });
+  }, [debouncedTranscript]);
+
+  if (isInterviewDataLoading) return <LoadingState />;
+  if (interviewDataError) return <ErrorState error={interviewDataError} />;
+  if (localInterview?.questionStatus === 'generating') return <GeneratingState />;
+  if (localInterview?.questionStatus === 'failed')
+    return <FailedState refetch={interviewDataQuery.refetch} />;
+
+  return (
+    localInterview?.questionStatus === 'ready' && (
+      <div className="min-h-screen">
+        <div className="border-b border-border bg-card/60 backdrop-blur-md">
+          <nav className="max-w-5xl h-16 mx-auto flex items-center justify-between">
+            <div className="flex items-center">
+              <div className="flex size-20 -mr-4">
+                <img src={AppLogo} alt="applogo" className="object-cover" />
+              </div>
+              <span className="text-xl font-display font-bold text-primary">Prepmate</span>
+            </div>
+            <Badge
+              variant="outline"
+              className={localInterview.status !== 'in_progress' ? 'opacity-50' : ''}
+            >
+              Question {localInterview.status === 'in_progress' ? localQuestionIndex : '?'} of{' '}
+              {localInterview.questionsCount}
+            </Badge>
+          </nav>
+        </div>
+
+        <main className="max-w-4xl mx-auto flex flex-col min-h-[calc(100dvh-100px)]">
+          <div className="grow flex flex-col items-center justify-center gap-3">
+            <div className="top-section w-full min-h-100 grid grid-cols-1 md:grid-cols-2 border border-border divide-x">
+              <AiMicCard voiceStatus={voiceStatus} />
+              <UserProfileCard voiceStatus={voiceStatus} />
+            </div>
+            <div className="cta flex items-center justify-center h-fit py-5">
+              {localInterview.status === 'scheduled' && (
+                <Button
+                  onClick={() => startInterviewMutation.mutate(localInterview.id)}
+                  disabled={startInterviewMutation.isPending}
+                >
+                  {startInterviewMutation.isPending ? (
+                    <Loader className="animate-spin mr-2 h-4 w-4" />
+                  ) : (
+                    <Mic className="mr-2" />
+                  )}
+                  Start Interview
+                </Button>
+              )}
+              {localInterview.status === 'in_progress' && (
+                <Button
+                  variant="destructive"
+                  onClick={() => endInterviewMutation.mutate(localInterview.id)}
+                  disabled={endInterviewMutation.isPending}
+                >
+                  {endInterviewMutation.isPending ? (
+                    <Loader className="animate-spin mr-2 h-4 w-4" />
+                  ) : (
+                    <Phone className="mr-2" />
+                  )}
+                  End Interview
+                </Button>
+              )}
+              {localInterview.status === 'abandoned' && (
+                <div className="flex items-center gap-4 justify-center">
+                  <Button
+                    onClick={() => resumeInterviewMutation.mutate(localInterview.id)}
+                    disabled={resumeInterviewMutation.isPending}
+                  >
+                    {resumeInterviewMutation.isPending ? (
+                      <Loader className="animate-spin mr-2 h-4 w-4" />
+                    ) : (
+                      <Mic className="mr-2" />
+                    )}
+                    Resume Interview
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    onClick={() => retakeInterviewMutation.mutate(localInterview.id)}
+                    disabled={retakeInterviewMutation.isPending}
+                  >
+                    {retakeInterviewMutation.isPending ? (
+                      <Loader className="animate-spin mr-2 h-4 w-4" />
+                    ) : (
+                      <Loader className="mr-2" />
+                    )}
+                    Retake Interview
+                  </Button>
+                </div>
+              )}
+            </div>
+          </div>
+        </main>
+        <Modal
+          title="Interview Error"
+          subtitle={interviewError ?? 'Something went wrong during the interview.'}
+          isOpen={isInterviewError}
+          onClose={() => {}}
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              {voiceStatus === 'error'
+                ? 'There was an issue with voice input. You can try resuming the interview or retake it if you prefer.'
+                : interviewError}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Retaking will remove all your progress so far.
+            </p>
+
+            <div className="flex items-center justify-end gap-3 ">
+              <Button
+                variant="destructive"
+                onClick={() => endInterviewMutation.mutate(localInterview.id)}
+                disabled={endInterviewMutation.isPending}
+              >
+                {endInterviewMutation.isPending ? (
+                  <Loader className="animate-spin mr-2 h-4 w-4" />
+                ) : (
+                  <Phone className="mr-2" />
+                )}
+                End Interview
+              </Button>
+              <Button onClick={handleErrorResume}>
+                <Mic className="mr-2" />
+                Resume Interview
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      </div>
+    )
+  );
 }
