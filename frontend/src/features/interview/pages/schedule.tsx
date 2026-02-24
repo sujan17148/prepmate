@@ -16,7 +16,7 @@ import {
   fetchUserResumes,
   scheduleInterview,
   type ScheduleInterviewPayload,
-} from '@/api/interview';
+} from '@/api/schedule';
 import { APP_QUERY_KEYS } from '@/lib/queryKeys';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { extractError } from '@/utility/extractError';
