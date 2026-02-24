@@ -3,10 +3,12 @@ import { verifyJwt } from '../middlewares/authMiddlewares.js';
 import { upload } from '../multer/multerUpload.js';
 import { UPLOAD_FIELDS } from '../multer/constant.js';
 import * as interviewControllers from '../controllers/interviewControllers.js';
+import * as interviewScoreControllers from '../controllers/interviewScoreController.js';
 const router = express.Router();
 
 router.get('/', verifyJwt, interviewControllers.listUsersInterviews);
 router.get('/summary', verifyJwt, interviewControllers.getUsersInterviewSummary);
+router.get('/:id/feedback', verifyJwt, interviewScoreControllers.getInterviewScore);
 
 router.post(
   '/schedule',

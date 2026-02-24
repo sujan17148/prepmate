@@ -15,9 +15,13 @@ export const createInterviewTable = async () => {
   ) NOT NULL DEFAULT 'scheduled',
 
   question_status TEXT CHECK question_status IN ('pending','generating','ready','failed')
-  NOT NULLL DEFAULT 'pending'
+  NOT NULLL DEFAULT 'pending',
+
+  score_status  TEXT CHECK score_status IN ('pending','processing','generated','failed')
+  NOT NULL DEFAULT 'pending',
 
   answer_count INT NOT NULL DEFAULT 0,
+  questions_count INT NOT NULL DEFAULT 0,
 
   started_at TIMESTAMP,
   finished_at TIMESTAMP,
@@ -136,5 +140,17 @@ export const updateQuestionsCount = async (interviewId, questionCount) => {
     RETURNING *;
   `;
   const { rows } = await pool.query(query, [interviewId, questionCount]);
+  return rows[0];
+};
+
+export const updateScoreStatus = async (interviewId, scoreStatus) => {
+  const query = `
+    UPDATE interviews
+    SET score_status = $2,
+        updated_at = NOW()
+    WHERE id = $1
+    RETURNING *;
+  `;
+  const { rows } = await pool.query(query, [interviewId, scoreStatus]);
   return rows[0];
 };

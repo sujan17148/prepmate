@@ -23,7 +23,6 @@ export const changeQuestionStatus = async ({ interviewId, status = null }) => {
 };
 
 export const generateQuestions = async (payload, maxRetries = 2) => {
-  await new Promise((resolve) => setTimeout(resolve, 5000 ));
   const { summary, role, difficultyLevel } = payload;
   const groq = new Groq({ apiKey: config.groqApiKey });
   const prompt = `Generate EXACTLY 15 verbal interview questions from CV: ${summary}
@@ -41,7 +40,6 @@ Skip coding questions that requires writing code
 **EXACTLY 15 questions. JSON array ONLY:**
 [{"question":"q1"},{"question":"q2"},...15 total]`;
   for (let attempts = 0; attempts < maxRetries; attempts++) {
-    console.log('attemps : ', attempts);
     try {
       const response = await groq.chat.completions.create({
         model: 'llama-3.1-8b-instant',

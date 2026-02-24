@@ -4,7 +4,6 @@ import * as questionService from '../services/questionService.js';
 
 export const getQuestions = asyncHandler(async (req, res) => {
   const interviewId = req.params.id;
-  console.log(interviewId);
   if (!interviewId) throw new BadRequestError('Interview id is required');
 
   const results = await questionService.getQuestions(interviewId);
