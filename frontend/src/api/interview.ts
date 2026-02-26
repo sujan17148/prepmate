@@ -28,6 +28,7 @@ export interface RawInterview {
   question_status: QuestionStatus;
   answer_count: number;
   questions_count: number;
+  finished_at: string;
 }
 
 export interface Interview {
@@ -40,6 +41,7 @@ export interface Interview {
   questionStatus: QuestionStatus;
   answerCount: number;
   questionsCount: number;
+  finishedAt: string;
 }
 
 export const mapInterview = (raw: RawInterview): Interview => ({
@@ -52,6 +54,7 @@ export const mapInterview = (raw: RawInterview): Interview => ({
   questionStatus: raw.question_status,
   questionsCount: raw.questions_count,
   answerCount: raw.answer_count,
+  finishedAt: raw.finished_at,
 });
 
 export interface RawInterviewQuestionResponse {

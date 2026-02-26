@@ -12,25 +12,26 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Modal from '@/components/ui/modal';
 import AiMicCard from '@/features/interview/components/aiMicCard';
-import UserProfileCard from '@/features/interview/components/userProfileCard';
-import { useVoice } from '@/hooks/useVoice';
-import { APP_QUERY_KEYS } from '@/lib/queryKeys';
-import { extractError } from '@/utility/extractError';
-import { useMutation, useQuery } from '@tanstack/react-query';
-import { Loader, Mic, Phone } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import AppLogo from '@/assets/appLogo.png';
 import {
   ErrorState,
   FailedState,
   GeneratingState,
   LoadingState,
 } from '@/features/interview/components/interviewStates';
+import UserProfileCard from '@/features/interview/components/userProfileCard';
+import { useVoice } from '@/hooks/useVoice';
+import { APP_QUERY_KEYS } from '@/lib/queryKeys';
+import { extractError } from '@/utility/extractError';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { Loader, Mic, Phone } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 
 export default function Interview() {
   const { id: interviewId } = useParams();
   const navigate = useNavigate();
+  const isSavingRef = useRef(false);
+  const saveAnswerCallbackRef = useRef<(transcript: string) => void>(() => {});
 
   const interviewDataQuery = useQuery({
     queryKey: APP_QUERY_KEYS.interview.listQuestions({ interviewId }),
@@ -49,28 +50,90 @@ export default function Interview() {
 
   const [localInterview, setLocalInterview] = useState<Interview | null>(null);
   const [localQuestionIndex, setLocalQuestionIndex] = useState(1);
+  const [interviewError, setInterviewError] = useState<string | null>(null);
+
+  // refs to always have latest values inside callbacks
+  const localQuestionIndexRef = useRef(localQuestionIndex);
+  const localInterviewRef = useRef(localInterview);
+  const questionsRef = useRef(questions);
 
   useEffect(() => {
-    if (!interviewDataQuery?.data || !interviewDataQuery?.data?.interview) return;
+    localQuestionIndexRef.current = localQuestionIndex;
+  }, [localQuestionIndex]);
+
+  useEffect(() => {
+    localInterviewRef.current = localInterview;
+  }, [localInterview]);
+
+  useEffect(() => {
+    questionsRef.current = questions;
+  }, [questions]);
+
+  useEffect(() => {
+    if (!interviewDataQuery?.data?.interview) return;
     const interview = interviewDataQuery.data.interview;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLocalInterview(interview);
     setLocalQuestionIndex(interview.answerCount + 1);
   }, [interviewDataQuery?.data]);
 
-  const {
-    speak,
-    stopListening,
-    speakOnly,
-    stopSpeaking,
-    voiceStatus,
-    setVoiceStatus,
-    debouncedTranscript,
-  } = useVoice();
-
-  const [interviewError, setInterviewError] = useState<string | null>(null);
+  const { speak, stopListening, speakOnly, stopSpeaking, voiceStatus, setVoiceStatus } = useVoice(
+    (transcript) => saveAnswerCallbackRef.current(transcript),
+  );
   const isInterviewError = voiceStatus === 'error' || !!interviewError;
 
+  const saveAnswerMutation = useMutation({
+    mutationFn: (payload: UserAnswer) => saveAnswer(payload),
+    onMutate: () => {
+      setVoiceStatus('processing');
+    },
+    onSuccess: (_, payload) => {
+      isSavingRef.current = false; // unlock
+      const currentInterview = localInterviewRef.current;
+      const currentQuestions = questionsRef.current;
+      if (!currentInterview || !currentQuestions) return;
+
+      const nextIndex = payload.questionOrder + 1;
+      const nextQuestion = currentQuestions.find((q) => q.questionOrder === nextIndex);
+
+      setLocalQuestionIndex(nextIndex);
+      setLocalInterview((prev) =>
+        prev ? { ...prev, answerCount: (prev.answerCount ?? 0) + 1 } : prev,
+      );
+      setVoiceStatus('idle');
+
+      if (!nextQuestion) {
+        speakOnly('Thank you, the interview is complete.', () => {
+          endInterviewMutation.mutate(currentInterview.id);
+        });
+        return;
+      }
+      speak(nextQuestion.questionText);
+    },
+    onError: (err) => {
+      isSavingRef.current = false; // unlock on error too
+      setInterviewError(extractError(err) || 'Something went wrong');
+    },
+  });
+
+  useEffect(() => {
+    saveAnswerCallbackRef.current = (transcript: string) => {
+      if (isSavingRef.current) return; // already saving, ignore
+      const currentInterview = localInterviewRef.current;
+      const currentIndex = localQuestionIndexRef.current;
+      const currentQuestions = questionsRef.current;
+      if (!currentInterview || !currentQuestions) return;
+      const question = currentQuestions.find((q) => q.questionOrder === currentIndex);
+      if (!question) return;
+      isSavingRef.current = true; // lock
+      saveAnswerMutation.mutate({
+        interviewId: currentInterview.id,
+        questionOrder: currentIndex,
+        answer: transcript,
+        questionId: question.id,
+      });
+    };
+  }, [saveAnswerMutation]);
   const startInterviewMutation = useMutation({
     mutationFn: (interviewId: string) => startInterview(interviewId),
     onMutate: () => {
@@ -78,7 +141,7 @@ export default function Interview() {
       setInterviewError(null);
     },
     onSuccess: () => {
-      const firstQuestion = questions?.find((q) => q.questionOrder === 1);
+      const firstQuestion = questionsRef.current?.find((q) => q.questionOrder === 1);
       if (!firstQuestion) return;
       speak(
         `Welcome! Let's get started with your interview. Here's your first question: ${firstQuestion.questionText}`,
@@ -102,8 +165,7 @@ export default function Interview() {
       navigate(`/interview/${interviewId}/feedback`);
     },
     onError: (err) => {
-      const errorMessage = extractError(err) || 'Something went wrong';
-      setInterviewError(errorMessage);
+      setInterviewError(extractError(err) || 'Something went wrong');
     },
   });
 
@@ -114,7 +176,9 @@ export default function Interview() {
       setInterviewError(null);
     },
     onSuccess: () => {
-      const currentQuestion = questions?.find((q) => q.questionOrder === localQuestionIndex);
+      const currentQuestion = questionsRef.current?.find(
+        (q) => q.questionOrder === localQuestionIndexRef.current,
+      );
       if (currentQuestion) speak(currentQuestion.questionText);
     },
     onError: (err) => {
@@ -131,36 +195,8 @@ export default function Interview() {
       setLocalInterview((prev) =>
         prev ? { ...prev, answerCount: 0, status: 'in_progress' } : prev,
       );
-      const firstQuestion = questions?.find((q) => q.questionOrder === 1);
+      const firstQuestion = questionsRef.current?.find((q) => q.questionOrder === 1);
       if (firstQuestion) speak(firstQuestion.questionText);
-    },
-    onError: (err) => {
-      setInterviewError(extractError(err) || 'Something went wrong');
-    },
-  });
-
-  const saveAnswerMutation = useMutation({
-    mutationFn: (payload: UserAnswer) => saveAnswer(payload),
-    onMutate: () => {
-      setVoiceStatus('processing');
-    },
-    onSuccess: (_, payload) => {
-      if (!localInterview || !questions) return;
-
-      const nextIndex = payload.questionOrder + 1;
-      const nextQuestion = questions.find((q) => q.questionOrder === nextIndex);
-
-      setLocalQuestionIndex(nextIndex);
-      setLocalInterview((prev) =>
-        prev ? { ...prev, answerCount: (prev.answerCount ?? 0) + 1 } : prev,
-      );
-      setVoiceStatus('idle');
-      if (!nextQuestion) {
-        speakOnly('Thank you, the interview is complete.');
-        endInterviewMutation.mutate(localInterview.id);
-        return;
-      }
-      speak(nextQuestion.questionText);
     },
     onError: (err) => {
       setInterviewError(extractError(err) || 'Something went wrong');
@@ -170,22 +206,11 @@ export default function Interview() {
   const handleErrorResume = () => {
     setInterviewError(null);
     setVoiceStatus('idle');
-    const currentQuestion = questions?.find((q) => q.questionOrder === localQuestionIndex);
+    const currentQuestion = questionsRef.current?.find(
+      (q) => q.questionOrder === localQuestionIndexRef.current,
+    );
     if (currentQuestion) speak(currentQuestion.questionText);
   };
-
-  useEffect(() => {
-    if (!localInterview || !questions || !debouncedTranscript) return;
-    stopListening();
-    const question = questions.find((q) => q.questionOrder === localQuestionIndex);
-    if (!question) return;
-    saveAnswerMutation.mutate({
-      interviewId: localInterview.id,
-      questionOrder: localQuestionIndex,
-      answer: debouncedTranscript,
-      questionId: question.id,
-    });
-  }, [debouncedTranscript]);
 
   if (isInterviewDataLoading) return <LoadingState />;
   if (interviewDataError) return <ErrorState error={interviewDataError} />;
@@ -200,7 +225,7 @@ export default function Interview() {
           <nav className="max-w-5xl h-16 mx-auto flex items-center justify-between">
             <div className="flex items-center">
               <div className="flex size-20 -mr-4">
-                <img src={AppLogo} alt="applogo" className="object-cover" />
+                <img src="" alt="applogo" className="object-cover" />
               </div>
               <span className="text-xl font-display font-bold text-primary">Prepmate</span>
             </div>
