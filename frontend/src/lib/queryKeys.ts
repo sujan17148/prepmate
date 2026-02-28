@@ -7,7 +7,15 @@ export const APP_QUERY_KEYS = {
   interview: {
     root: ['app', 'interview'] as const,
     summary: ['app', 'interview', 'summary'] as const,
-    listQuestions: (params: { interviewId?: string }) => ['app', 'interview', params] as const,
+    listInterviews: (params: {
+      status?: string;
+      difficultyLevel?: string;
+      search?: string;
+      page?: number;
+      limit?: number;
+    }) => ['app', 'interviews', params] as const,
+    listQuestions: (params: { interviewId?: string }) =>
+      ['app', 'interview', 'questions', params] as const,
     feedback: {
       root: ['app', 'interview', 'feedback'] as const,
       listFeedback: (params: { interviewId?: string }) =>
