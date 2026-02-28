@@ -1,8 +1,9 @@
 import { apiClient } from '@/services/apiClient';
 import { mapApiResponse, type ApiResponse } from '@/types/apiMapper';
 
-type QuestionStatus = 'ready' | 'generating' | 'pending' | 'failed';
-type InterviewStatus = 'scheduled' | 'in_progress' | 'abandoned' | 'completed';
+export type QuestionStatus = 'ready' | 'generating' | 'pending' | 'failed';
+export type InterviewStatus = 'scheduled' | 'in_progress' | 'abandoned' | 'completed';
+export type InterviewDifficultyLevel = 'easy' | 'medium' | 'hard';
 
 export interface RawQuestion {
   id: string;
@@ -21,40 +22,43 @@ export interface Question {
 export interface RawInterview {
   id: string;
   user_id: string;
-  summary_snapshot: string;
   role: string;
-  difficulty_level: string;
+  difficulty_level: InterviewDifficultyLevel;
   status: InterviewStatus;
   question_status: QuestionStatus;
   answer_count: number;
   questions_count: number;
-  finished_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  overall_score: number | null;
 }
 
 export interface Interview {
   id: string;
   userId: string;
-  summarySnapshot: string;
   role: string;
-  difficultyLevel: string;
+  difficultyLevel: InterviewDifficultyLevel;
   status: InterviewStatus;
   questionStatus: QuestionStatus;
   answerCount: number;
   questionsCount: number;
-  finishedAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  overallScore: number | null;
 }
 
 export const mapInterview = (raw: RawInterview): Interview => ({
   id: raw.id,
   userId: raw.user_id,
-  summarySnapshot: raw.summary_snapshot,
   role: raw.role,
   difficultyLevel: raw.difficulty_level,
   status: raw.status,
   questionStatus: raw.question_status,
-  questionsCount: raw.questions_count,
   answerCount: raw.answer_count,
+  questionsCount: raw.questions_count,
+  startedAt: raw.started_at,
   finishedAt: raw.finished_at,
+  overallScore: raw.overall_score,
 });
 
 export interface RawInterviewQuestionResponse {

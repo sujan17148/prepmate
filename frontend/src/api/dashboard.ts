@@ -1,10 +1,4 @@
-import {
-  mapInterview,
-  type Interview,
-  type InterviewDifficultyLevel,
-  type InterviewStatus,
-  type RawInterview,
-} from '@/api/interview';
+import { mapInterview, type Interview, type RawInterview } from '@/api/interview';
 import { apiClient } from '@/services/apiClient';
 import {
   mapApiResponse,
@@ -28,8 +22,8 @@ export const fetchInterviewSummary = async (): Promise<Summary> => {
 
 export interface InterviewFilters {
   search?: string;
-  status?: InterviewStatus;
-  difficultyLevel?: InterviewDifficultyLevel;
+  status?: string;
+  difficultyLevel?: string;
   page?: number;
 }
 
