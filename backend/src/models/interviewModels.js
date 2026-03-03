@@ -245,3 +245,19 @@ export const updateScoreStatus = async (interviewId, scoreStatus) => {
   const { rows } = await pool.query(query, [interviewId, scoreStatus]);
   return rows[0];
 };
+
+export const getInterviewQA = async (interviewId) => {
+  const query = `
+    SELECT 
+      iq.question_text AS question,
+      ia.answer_text AS answer
+    FROM interview_questions iq
+    LEFT JOIN interview_answers ia 
+           ON ia.question_id = iq.id AND ia.interview_id = $1
+    WHERE iq.interview_id = $1
+    ORDER BY iq.question_order ASC;
+  `;
+
+  const { rows } = await pool.query(query, [interviewId]);
+  return rows;
+};

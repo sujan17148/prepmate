@@ -2,6 +2,7 @@ import { UPLOAD_FIELDS } from '../multer/constant.js';
 import { BadRequestError, UnauthorizedError } from '../utility/apiError.js';
 import { asyncHandler } from '../utility/asyncHandler.js';
 import * as interviewService from '../services/interviewService.js';
+import * as interviewModel from '../models/interviewModels.js';
 
 const ALLOWED_STATUSES = ['scheduled', 'in_progress', 'completed', 'abandoned'];
 const ALLOWED_DIFFICULTY = ['easy', 'medium', 'hard'];
@@ -100,4 +101,13 @@ export const deleteInterview = asyncHandler(async (req, res) => {
   if (!interviewId) throw new BadRequestError('Interview id is required');
   await interviewService.deleteInterview(interviewId);
   return res.status(204).end();
+});
+
+export const listInterviewQA = asyncHandler(async (req, res) => {
+  const interviewId = req.params.id;
+  if (!interviewId) throw new BadRequestError('Interview id is required');
+  const questionAnswers = await interviewModel.getInterviewQA(interviewId);
+  return res
+    .status(200)
+    .json({ message: 'Questions answers fetched successfully', data: questionAnswers });
 });

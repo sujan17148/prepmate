@@ -158,3 +158,4 @@ export const deleteInterview = async (interviewId) => {
   const interview = await interviewModel.deleteInterview(interviewId);
   if (!interview) throw new NotFoundError('Interview not found');
 };
+
