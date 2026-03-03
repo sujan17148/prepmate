@@ -94,3 +94,10 @@ export const retakeInterview = asyncHandler(async (req, res) => {
     data: updatedInterview,
   });
 });
+
+export const deleteInterview = asyncHandler(async (req, res) => {
+  const interviewId = req.params.id;
+  if (!interviewId) throw new BadRequestError('Interview id is required');
+  await interviewService.deleteInterview(interviewId);
+  return res.status(204).end();
+});

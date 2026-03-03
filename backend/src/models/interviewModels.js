@@ -35,6 +35,12 @@ export const createInterviewTable = async () => {
   await pool.query(query);
 };
 
+export const deleteInterview = async (interviewId) => {
+  const query = `DELETE FROM interviews WHERE id=$1 RETURNING *`;
+  const { rows } = await pool.query(query, [interviewId]);
+  return rows[0];
+};
+
 export const getInterviewCount = async (payload) => {
   const { userId, status = null, difficultyLevel = null, search = null } = payload;
   const values = [userId];
