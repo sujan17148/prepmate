@@ -26,7 +26,7 @@ export const saveAnswer = async ({ interviewId, questionId, answer, userId }) =>
     throw new ApiError('Failed to save answer');
   }
 
-  await interviewModel.incrementAnswerCount(interviewId);
+  const updatedInterview = await interviewModel.incrementAnswerCount(interviewId);
 
-  return savedAnswer;
+  return { updatedInterview, savedAnswer };
 };

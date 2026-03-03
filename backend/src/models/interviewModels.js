@@ -35,13 +35,94 @@ export const createInterviewTable = async () => {
   await pool.query(query);
 };
 
-export const listUsersInterviews = async (userId) => {
-  const query = `SELECT * FROM interviews WHERE user_id=$1`;
-  const { rows } = await pool.query(query, [userId]);
-  return rows;
+export const getInterviewCount = async (payload) => {
+  const { userId, status = null, difficultyLevel = null, search = null } = payload;
+  const values = [userId];
+  const filters = [];
+  let idx = 2;
+
+  if (status) {
+    filters.push(`status = $${idx++}`);
+    values.push(status);
+  }
+
+  if (difficultyLevel) {
+    filters.push(`difficulty_level = $${idx++}`);
+    values.push(difficultyLevel);
+  }
+
+  if (search) {
+    filters.push(`role ILIKE $${idx++}`);
+    values.push(`%${search}%`);
+  }
+
+  const whereClause = filters.length ? 'AND ' + filters.join(' AND ') : '';
+
+  const query = `SELECT COUNT(id)::int as count FROM interviews WHERE user_id=$1 ${whereClause}`;
+  const { rows } = await pool.query(query, values);
+  return rows[0].count;
 };
 
-export const getUsersInterviewSummary = async (userId) => {
+export const listInterviews = async (payload) => {
+  const {
+    userId,
+    status = null,
+    difficultyLevel = null,
+    search = null,
+    page = 1,
+    limit = 25,
+  } = payload;
+
+  const values = [userId];
+  const filters = [];
+  let idx = 2;
+
+  if (status) {
+    filters.push(`i.status = $${idx++}`);
+    values.push(status);
+  }
+
+  if (difficultyLevel) {
+    filters.push(`i.difficulty_level = $${idx++}`);
+    values.push(difficultyLevel);
+  }
+
+  if (search) {
+    filters.push(`i.role ILIKE $${idx++}`);
+    values.push(`%${search}%`);
+  }
+
+  const whereClause = filters.length ? 'AND ' + filters.join(' AND ') : '';
+
+  const offset = (page - 1) * limit;
+  values.push(limit, offset);
+
+  const query = `
+    SELECT  
+      i.id,
+      i.user_id,
+      COALESCE(i.role, '') AS role,
+      COALESCE(i.difficulty_level, '') AS difficulty_level,
+      COALESCE(i.status, '') AS status,
+      i.status,
+      i.question_status,
+      i.answer_count,
+      i.questions_count,
+      i.started_at,
+      i.finished_at,
+      s.overall_score
+    FROM interviews i
+    LEFT JOIN interview_scores s ON s.interview_id = i.id
+    WHERE i.user_id = $1
+      ${whereClause}
+    ORDER BY i.created_at DESC NULLS LAST
+    LIMIT $${idx++} OFFSET $${idx++};
+  `;
+
+  const { rows } = await pool.query(query, values);
+  return rows;
+};
+export const getInterviewSummary = async (userId) => {
   const query = `SELECT status, COUNT(id) FROM interviews WHERE user_id=$1 GROUP BY status`;
   const { rows } = await pool.query(query, [userId]);
   return rows;
@@ -98,7 +179,7 @@ export const updateStatus = async (interviewId, status, extra = {}) => {
         finished_at = COALESCE($4, finished_at),
         updated_at = NOW()
     WHERE id = $1
-    RETURNING *;
+    RETURNING id, status, answer_count;
   `;
 
   const values = [interviewId, status, startedAt, finishedAt];
@@ -111,24 +192,28 @@ export const resetInterview = async (interviewId) => {
   const query = `
     UPDATE interviews
     SET
-      status = 'scheduled',
+      status = 'in_progress',
       question_status = 'ready',
       answer_count = 0,
       started_at = NULL,
       finished_at = NULL,
       updated_at = NOW()
-    WHERE id = $1
+    WHERE id = $1 
+    RETURNING id, status, answer_count;
   `;
-  return pool.query(query, [interviewId]);
+  const { rows } = await pool.query(query, [interviewId]);
+  return rows[0];
 };
 
 export const incrementAnswerCount = async (interviewId) => {
   const query = `
     UPDATE interviews
     SET answer_count = answer_count + 1
-    WHERE id = $1;
+    WHERE id = $1
+    RETURNING id, status, answer_count;
   `;
-  return await pool.query(query, [interviewId]);
+  const { rows } = await pool.query(query, [interviewId]);
+  return rows[0];
 };
 
 export const updateQuestionsCount = async (interviewId, questionCount) => {

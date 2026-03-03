@@ -2,18 +2,36 @@ import { UPLOAD_FIELDS } from '../multer/constant.js';
 import { BadRequestError, UnauthorizedError } from '../utility/apiError.js';
 import { asyncHandler } from '../utility/asyncHandler.js';
 import * as interviewService from '../services/interviewService.js';
-import * as interviewModel from '../models/interviewModels.js';
 
-export const listUsersInterviews = asyncHandler(async (req, res) => {
+const ALLOWED_STATUSES = ['scheduled', 'in_progress', 'completed', 'abandoned'];
+const ALLOWED_DIFFICULTY = ['easy', 'medium', 'hard'];
+
+export const listInterviews = asyncHandler(async (req, res) => {
   const userId = req.user.id;
-  const interviews = await interviewModel.listUsersInterviews(userId);
+  const status = ALLOWED_STATUSES.includes(req.query.status) ? req.query.status : null;
+  const difficultyLevel = ALLOWED_DIFFICULTY.includes(req.query.difficultyLevel)
+    ? req.query.difficultyLevel
+    : null;
+  const search = req.query.search?.trim() ?? null;
+
+  const page = Math.max(Number(req.query.page || 1), 1);
+  const limit = 10;
+  const listInterviewPayload = {
+    userId,
+    status,
+    difficultyLevel,
+    search,
+    page,
+    limit,
+  };
+  const interviews = await interviewService.listInterviews(listInterviewPayload);
   return res.status(200).json({ message: 'Interviews fetched successfully', data: interviews });
 });
 
-export const getUsersInterviewSummary = asyncHandler(async (req, res) => {
+export const getInterviewDashboard = asyncHandler(async (req, res) => {
   const userId = req.user.id;
-  const interviewStats = await interviewService.getUsersInterviewSummary(userId);
-  return res.status(200).json({ message: 'Summary fetched successfully', data: interviewStats });
+  const dashboardData = await interviewService.getInterviewDashboard(userId);
+  return res.status(200).json({ message: 'Summary fetched successfully', data: dashboardData });
 });
 
 export const scheduleInterview = asyncHandler(async (req, res) => {
@@ -43,8 +61,8 @@ export const startInterview = asyncHandler(async (req, res) => {
   const interviewId = req.params.id;
   if (!interviewId) throw new BadRequestError('Interview id is required');
 
-  const interview = await interviewService.startInterview(interviewId);
-  res.status(200).json({ message: 'Interview started', data: interview });
+  const updatedInterview = await interviewService.startInterview(interviewId);
+  res.status(200).json({ message: 'Interview started', data: updatedInterview });
 });
 
 export const endInterview = asyncHandler(async (req, res) => {
@@ -61,17 +79,18 @@ export const endInterview = asyncHandler(async (req, res) => {
 export const resumeInterview = asyncHandler(async (req, res) => {
   const interviewId = req.params.id;
   if (!interviewId) throw new BadRequestError('Interview id is required');
-  const interview = await interviewService.resumeInterview(interviewId);
+  const updatedInterview = await interviewService.resumeInterview(interviewId);
   res.status(200).json({
     message: 'Interview resumed successfully',
-    data: interview,
+    data: updatedInterview,
   });
 });
 export const retakeInterview = asyncHandler(async (req, res) => {
   const interviewId = req.params.id;
   if (!interviewId) throw new BadRequestError('Interview id is required');
-  await interviewService.retakeInterview(interviewId);
+  const updatedInterview = await interviewService.retakeInterview(interviewId);
   res.status(200).json({
     message: 'Interview reset successfully',
+    data: updatedInterview,
   });
 });

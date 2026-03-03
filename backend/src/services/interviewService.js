@@ -2,23 +2,50 @@ import * as resumeService from '../services/resumeService.js';
 import * as interviewModel from '../models/interviewModels.js';
 import * as questionService from '../services/questionService.js';
 import * as answerModel from '../models/answerModels.js';
+import * as interviewScoreService from '../services/intervewScoreService.js';
 import { BadRequestError, NotFoundError } from '../utility/apiError.js';
 
-export const getUsersInterviewSummary = async (userId) => {
+export const getInterviewDashboard = async (userId) => {
+  const payload = {
+    limit: 5,
+    page: 1,
+    userId,
+  };
   const stats = {
     total: 0,
     completed: 0,
     abandoned: 0,
     averageScore: 0,
   };
-  const summary = await interviewModel.getUsersInterviewSummary(userId);
+  const [summary, recentInterviews] = await Promise.all([
+    interviewModel.getInterviewSummary(userId),
+    interviewModel.listInterviews(payload),
+  ]);
   for (const row of summary) {
     const count = Number(row.count);
     stats.total += count;
     if (row.status === 'completed') stats.completed = count;
     if (row.status === 'abandoned') stats.abandoned = count;
   }
-  return stats;
+  return { stats, recentInterviews };
+};
+
+export const listInterviews = async (payload) => {
+  const { userId, page = 1, limit = 25 } = payload;
+  const response = {
+    count: 0,
+    hasNext: false,
+    hasPrevious: false,
+    results: [],
+  };
+  const count = await interviewModel.getInterviewCount(payload);
+  response.count = count;
+  const interviews = await interviewModel.listInterviews(payload);
+  response.results = interviews;
+
+  response.hasPrevious = page > 1;
+  response.hasNext = page * limit < count;
+  return response;
 };
 
 export const scheduleInterview = async (payload) => {
@@ -66,7 +93,10 @@ export const startInterview = async (interviewId) => {
   if (interview.status !== 'scheduled') {
     throw new BadRequestError('Interview already started or finished');
   }
-  return interviewModel.updateStatus(interviewId, 'in_progress', { startedAt: new Date() });
+  const updatedInterview = await interviewModel.updateStatus(interviewId, 'in_progress', {
+    startedAt: new Date(),
+  });
+  return updatedInterview;
 };
 
 export const endInterview = async (interviewId) => {
@@ -80,7 +110,17 @@ export const endInterview = async (interviewId) => {
   const newStatus =
     interview.answer_count === interview.questions_count ? 'completed' : 'abandoned';
 
-  return await interviewModel.updateStatus(interviewId, newStatus, { finishedAt: new Date() });
+  const updatedInterview = await interviewModel.updateStatus(interviewId, newStatus, {
+    finishedAt: new Date(),
+  });
+
+  if (updatedInterview.status === 'completed') {
+    interviewScoreService
+      .generateInterviewScoreInBackground(interviewId)
+      .catch((err) => console.error('Background score generation failed', err));
+  }
+
+  return updatedInterview;
 };
 
 export const resumeInterview = async (interviewId) => {
@@ -94,7 +134,10 @@ export const resumeInterview = async (interviewId) => {
     throw new BadRequestError('Interview is already in progress');
 
   if (interview.status === 'scheduled' || interview.status === 'abandoned') {
-    return interviewModel.updateStatus(interviewId, 'in_progress', { startedAt: new Date() });
+    const updatedInterview = await interviewModel.updateStatus(interviewId, 'in_progress', {
+      startedAt: new Date(),
+    });
+    return updatedInterview;
   }
 };
 
@@ -106,7 +149,7 @@ export const retakeInterview = async (interviewId) => {
   if (interview.status === 'scheduled') throw new BadRequestError('Interview has not started yet');
   if (interview.status === 'completed' || interview.status === 'abandoned') {
     await answerModel.deleteAnswers(interviewId);
-    await interviewModel.resetInterview(interviewId);
-    return;
+    const updatedInterview = await interviewModel.resetInterview(interviewId);
+    return updatedInterview;
   }
 };

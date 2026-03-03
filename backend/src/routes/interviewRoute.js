@@ -6,8 +6,8 @@ import * as interviewControllers from '../controllers/interviewControllers.js';
 import * as interviewScoreControllers from '../controllers/interviewScoreController.js';
 const router = express.Router();
 
-router.get('/', verifyJwt, interviewControllers.listUsersInterviews);
-router.get('/summary', verifyJwt, interviewControllers.getUsersInterviewSummary);
+router.get('/', verifyJwt, interviewControllers.listInterviews);
+router.get('/dashboard', verifyJwt, interviewControllers.getInterviewDashboard);
 router.get('/:id/feedback', verifyJwt, interviewScoreControllers.getInterviewScore);
 
 router.post(

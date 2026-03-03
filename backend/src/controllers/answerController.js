@@ -9,7 +9,7 @@ export const saveAnswer = asyncHandler(async (req, res) => {
     throw new BadRequestError('interviewId, questionId and answer are required');
   }
 
-  const savedAnswer = await answerService.saveAnswer({
+  const { savedAnswer, updatedInterview } = await answerService.saveAnswer({
     interviewId,
     questionId,
     answer,
@@ -17,6 +17,7 @@ export const saveAnswer = asyncHandler(async (req, res) => {
   });
   return res.status(201).json({
     message: 'Answer saved successfully',
-    data: savedAnswer,
+    // data: { savedAnswer, updatedInterview },
+    data: updatedInterview,
   });
 });
