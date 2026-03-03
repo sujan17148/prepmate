@@ -1,6 +1,5 @@
 import { fetchInterviewDashboard } from '@/api/dashboard';
 import { deleteInterview, type InterviewStatus } from '@/api/interview';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,9 +8,9 @@ import MetricsCard from '@/components/ui/metricsCard';
 import { RowActionsMenu, type RowAction } from '@/components/ui/row-action-menu';
 import { renderEmptyState } from '@/components/ui/table-states';
 import { useAuthContext } from '@/context/authContext';
+import { CenteredLoader, ErrorState } from '@/features/interview/components/interviewStates';
 import { APP_QUERY_KEYS } from '@/lib/queryKeys';
 import { queryClient } from '@/services/queryClient';
-import { extractError } from '@/utility/extractError';
 import { formatDate } from '@/utility/formatDate';
 import { padIndex } from '@/utility/padIndex';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -20,7 +19,6 @@ import {
   Eye,
   History,
   Info,
-  Loader,
   MessageCircle,
   Mic,
   Play,
@@ -96,23 +94,9 @@ export default function Dashboard() {
     },
   });
 
-  if (isDashboardDataLoading)
-    return (
-      <div className="max-w-5xl mx-auto py-20 flex flex-col items-center">
-        <Loader className="size-4 animate-spin" />
-        <p>Preparing your dashboard...</p>
-      </div>
-    );
+  if (isDashboardDataLoading) return <CenteredLoader title="Preparing your dashboard..." />;
 
-  if (dashboardDataError)
-    return (
-      <div className="max-w-5xl mx-auto py-15">
-        <Alert variant="destructive">
-          <AlertTitle>Unable to load dashboard</AlertTitle>
-          <AlertDescription>{extractError(dashboardDataError)}</AlertDescription>
-        </Alert>
-      </div>
-    );
+  if (dashboardDataError) return <ErrorState error={dashboardDataError} />;
 
   const stats = dashboardData?.stats;
   const recentInterviews = dashboardData?.recentInterviews;

@@ -14,10 +14,9 @@ import { Button } from '@/components/ui/button';
 import Modal from '@/components/ui/modal';
 import AiMicCard from '@/features/interview/components/aiMicCard';
 import {
+  CenteredLoader,
   ErrorState,
   FailedState,
-  GeneratingState,
-  LoadingState,
 } from '@/features/interview/components/interviewStates';
 import UserProfileCard from '@/features/interview/components/userProfileCard';
 import { useInterviewGuard } from '@/hooks/useInterviewGaurd';
@@ -293,11 +292,22 @@ export default function Interview() {
     apiEndpoint: `/api/interviews/${interview?.id}/end`,
   });
   // ---------------- Render ----------------
-  if (isInterviewDataLoading) return <LoadingState />;
+  if (isInterviewDataLoading) return <CenteredLoader title="Loading interview..." />;
   if (interviewDataError) return <ErrorState error={interviewDataError} />;
-  if (interview?.questionStatus === 'generating') return <GeneratingState />;
+  if (interview?.questionStatus === 'generating')
+    return (
+      <CenteredLoader
+        title="Preparing your interview"
+        subtitle="Generating questions, this may take a few seconds"
+      />
+    );
   if (interview?.questionStatus === 'failed')
-    return <FailedState refetch={interviewDataQuery.refetch} />;
+    return (
+      <FailedState
+        message="We couldn’t generate interview questions this time."
+        refetch={interviewDataQuery.refetch}
+      />
+    );
 
   return (
     <div className="min-h-screen">
