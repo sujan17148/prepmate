@@ -1,13 +1,13 @@
-import { fetchInterviewSummary, listInterviews } from '@/api/dashboard';
+import { fetchInterviewDashboard } from '@/api/dashboard';
 import type { InterviewStatus } from '@/api/interview';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import type { MetricsCardProps } from '@/components/ui/metricsCard';
-import MetricsCard, { MetricsCardSkeleton } from '@/components/ui/metricsCard';
+import MetricsCard from '@/components/ui/metricsCard';
 import { RowActionsMenu, type RowAction } from '@/components/ui/row-action-menu';
-import { renderEmptyState, renderError, renderLoading } from '@/components/ui/table-states';
+import { renderEmptyState } from '@/components/ui/table-states';
 import { useAuthContext } from '@/context/authContext';
 import { APP_QUERY_KEYS } from '@/lib/queryKeys';
 import { extractError } from '@/utility/extractError';
@@ -19,6 +19,7 @@ import {
   Eye,
   History,
   Info,
+  Loader,
   MessageCircle,
   Mic,
   Play,
@@ -72,53 +73,66 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { currentUser } = useAuthContext();
   const {
-    data: interviewSummary,
-    isLoading: isInterviewSummaryLoading,
-    error: interviewSummaryError,
+    data: dashboardData,
+    isLoading: isDashboardDataLoading,
+    error: dashboardDataError,
   } = useQuery({
-    queryKey: APP_QUERY_KEYS.interview.summary,
-    queryFn: fetchInterviewSummary,
+    queryKey: APP_QUERY_KEYS.interview.dashboard,
+    queryFn: fetchInterviewDashboard,
     staleTime: 5 * 60 * 1000,
   });
-  const stats: MetricsCardProps[] = [
+
+  if (isDashboardDataLoading)
+    return (
+      <div className="max-w-5xl mx-auto py-20 flex flex-col items-center">
+        <Loader className="size-4 animate-spin" />
+        <p>Preparing your dashboard...</p>
+      </div>
+    );
+
+  if (dashboardDataError)
+    return (
+      <div className="max-w-5xl mx-auto py-15">
+        <Alert variant="destructive">
+          <AlertTitle>Unable to load dashboard</AlertTitle>
+          <AlertDescription>{extractError(dashboardDataError)}</AlertDescription>
+        </Alert>
+      </div>
+    );
+
+  const stats = dashboardData?.stats;
+  const recentInterviews = dashboardData?.recentInterviews;
+
+  const interviewSummary: MetricsCardProps[] = [
     {
       title: 'Total Interviews',
-      value: interviewSummary?.total ?? 0,
+      value: stats?.total ?? 0,
       description: 'All interviews you’ve created so far',
       icon: Mic,
       iconClass: 'bg-indigo-500/20 text-indigo-700',
     },
     {
       title: 'Completed Interviews',
-      value: interviewSummary?.completed ?? 0,
+      value: stats?.completed ?? 0,
       description: 'Interviews successfully finished and evaluated',
       icon: CheckCircle,
       iconClass: 'bg-green-500/20 text-green-700',
     },
     {
       title: 'Abandoned Interviews',
-      value: interviewSummary?.abandoned ?? 0,
+      value: stats?.abandoned ?? 0,
       description: 'You can resume or retake these interviews anytime',
       icon: RotateCcw,
       iconClass: 'bg-amber-500/20 text-amber-700',
     },
     {
       title: 'Average Score',
-      value: interviewSummary?.averageScore ?? 0,
+      value: stats?.averageScore ?? 0,
       description: 'Your overall performance across completed interviews',
       icon: TrendingUp,
       iconClass: 'bg-emerald-500/20 text-emerald-700',
     },
   ];
-
-  const {
-    data: recentInterviews,
-    isLoading: isRecentInterviewsLoading,
-    error: recentInterviewsError,
-  } = useQuery({
-    queryKey: APP_QUERY_KEYS.interview.listInterviews({}),
-    queryFn: () => listInterviews({}),
-  });
 
   return (
     <div className="max-w-7xl py-5 px-3 mx-auto space-y-5">
@@ -131,30 +145,17 @@ export default function Dashboard() {
           Here's an overview of your interview preparation progress.
         </p>
       </div>
-      {interviewSummaryError && (
-        <Alert variant="destructive">
-          <AlertTitle>Unable to load interview summary</AlertTitle>
-          <AlertDescription>{extractError(interviewSummaryError)}</AlertDescription>
-        </Alert>
-      )}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-5">
-        {isInterviewSummaryLoading &&
-          Array.from({ length: 4 }).map((_, index) => <MetricsCardSkeleton key={index} />)}
-        {!isInterviewSummaryLoading &&
-          !interviewSummaryError &&
-          interviewSummary &&
-          stats.map((stat) => {
-            return (
-              <MetricsCard
-                key={stat.title}
-                title={stat.title}
-                value={stat.value}
-                description={stat.description}
-                icon={stat.icon}
-                iconClass={stat.iconClass}
-              />
-            );
-          })}
+        {interviewSummary.map((stat) => (
+          <MetricsCard
+            key={stat.title}
+            title={stat.title}
+            value={stat.value}
+            description={stat.description}
+            icon={stat.icon}
+            iconClass={stat.iconClass}
+          />
+        ))}
       </div>
 
       {/* Quick Actions */}
@@ -215,15 +216,9 @@ export default function Dashboard() {
               </thead>
 
               <tbody>
-                {isRecentInterviewsLoading && renderLoading('Loading recent interviews...')}
-
-                {recentInterviewsError && renderError('Failed to load recent interviews')}
-
-                {!isRecentInterviewsLoading &&
-                  !recentInterviewsError &&
-                  recentInterviews &&
-                  (recentInterviews.results.length > 0
-                    ? recentInterviews.results.slice(0, 5).map((interview, index) => {
+                {recentInterviews &&
+                  (recentInterviews.length > 0
+                    ? recentInterviews.slice(0, 5).map((interview, index) => {
                         const actions: RowAction[] = [];
                         if (interview.status === 'scheduled') {
                           actions.push({

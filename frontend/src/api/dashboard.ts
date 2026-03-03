@@ -15,9 +15,20 @@ export interface Summary {
   averageScore: number;
 }
 
-export const fetchInterviewSummary = async (): Promise<Summary> => {
-  const { data } = await apiClient.get<ApiResponse<Summary>>(`/interview/summary`);
-  return mapApiResponse(data);
+export interface Dashboard {
+  stats: Summary;
+  recentInterviews: Interview[];
+}
+export interface RawDashboard {
+  stats: Summary;
+  recentInterviews: RawInterview[];
+}
+
+export const fetchInterviewDashboard = async (): Promise<Dashboard> => {
+  const { data } = await apiClient.get<ApiResponse<RawDashboard>>(`/interview/dashboard`);
+  const apiResults = mapApiResponse(data);
+  const recentInterviews = apiResults.recentInterviews.map(mapInterview);
+  return { stats: apiResults.stats, recentInterviews };
 };
 
 export interface InterviewFilters {
