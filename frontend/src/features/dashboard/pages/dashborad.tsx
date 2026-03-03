@@ -1,5 +1,5 @@
 import { fetchInterviewDashboard } from '@/api/dashboard';
-import type { InterviewStatus } from '@/api/interview';
+import { deleteInterview, type InterviewStatus } from '@/api/interview';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,10 +10,11 @@ import { RowActionsMenu, type RowAction } from '@/components/ui/row-action-menu'
 import { renderEmptyState } from '@/components/ui/table-states';
 import { useAuthContext } from '@/context/authContext';
 import { APP_QUERY_KEYS } from '@/lib/queryKeys';
+import { queryClient } from '@/services/queryClient';
 import { extractError } from '@/utility/extractError';
 import { formatDate } from '@/utility/formatDate';
 import { padIndex } from '@/utility/padIndex';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   CheckCircle,
   Eye,
@@ -25,10 +26,12 @@ import {
   Play,
   RefreshCw,
   RotateCcw,
+  Trash2,
   TrendingUp,
   Upload,
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 const getInterviewStatusStyle = (status: InterviewStatus): string => {
   if (status === 'scheduled') return ' capitalize bg-yellow-100 text-yellow-700';
@@ -80,6 +83,17 @@ export default function Dashboard() {
     queryKey: APP_QUERY_KEYS.interview.dashboard,
     queryFn: fetchInterviewDashboard,
     staleTime: 5 * 60 * 1000,
+  });
+
+  const deleteInterviewMutation = useMutation({
+    mutationFn: (interviewId: string) => deleteInterview(interviewId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: APP_QUERY_KEYS.interview.root });
+      toast.success(`Deleted Interview successfully`);
+    },
+    onError: () => {
+      toast.error('Failed to delete interview');
+    },
   });
 
   if (isDashboardDataLoading)
@@ -193,7 +207,7 @@ export default function Dashboard() {
 
           <Button
             variant="outline"
-            onClick={() => navigate('/interviews')}
+            onClick={() => navigate('/interview')}
             className="whitespace-nowrap"
           >
             <Eye />
@@ -219,6 +233,7 @@ export default function Dashboard() {
                 {recentInterviews &&
                   (recentInterviews.length > 0
                     ? recentInterviews.slice(0, 5).map((interview, index) => {
+                        const actionsDisabled = deleteInterviewMutation.isPending;
                         const actions: RowAction[] = [];
                         if (interview.status === 'scheduled') {
                           actions.push({
@@ -226,6 +241,7 @@ export default function Dashboard() {
                             label: 'Start',
                             icon: <Play className="h-4 w-4" />,
                             onSelect: () => navigate(`/interview/${interview.id}`),
+                            disabled: actionsDisabled,
                           });
                         }
 
@@ -235,6 +251,7 @@ export default function Dashboard() {
                             label: 'Resume / Retake',
                             icon: <RefreshCw className="h-4 w-4" />,
                             onSelect: () => navigate(`/interview/${interview.id}`),
+                            disabled: actionsDisabled,
                           });
                         }
                         if (interview.status === 'completed') {
@@ -244,6 +261,7 @@ export default function Dashboard() {
                               label: 'Feedback',
                               icon: <MessageCircle className="h-4 w-4" />,
                               onSelect: () => navigate(`/interview/${interview.id}/feedback`),
+                              disabled: actionsDisabled,
                             },
                             {
                               key: 'retake',
@@ -251,9 +269,18 @@ export default function Dashboard() {
                               icon: <RefreshCw className="h-4 w-4" />,
                               tone: 'danger',
                               onSelect: () => navigate(`/interview/${interview.id}`),
+                              disabled: actionsDisabled,
                             },
                           );
                         }
+                        actions.push({
+                          key: 'delete',
+                          label: 'Delete interview',
+                          icon: <Trash2 className="size-4 text-destructive" />,
+                          tone: 'danger',
+                          onSelect: () => deleteInterviewMutation.mutate(interview.id),
+                          disabled: actionsDisabled,
+                        });
 
                         return (
                           <tr key={interview.id}>

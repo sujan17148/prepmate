@@ -1,5 +1,9 @@
 import { listInterviews } from '@/api/dashboard';
-import type { InterviewDifficultyLevel, InterviewStatus } from '@/api/interview';
+import {
+  deleteInterview,
+  type InterviewDifficultyLevel,
+  type InterviewStatus,
+} from '@/api/interview';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -16,12 +20,14 @@ import { renderEmptyState, renderError, renderLoading } from '@/components/ui/ta
 import TaskInput from '@/components/ui/taskInput';
 import { useDebounce } from '@/hooks/useDebounce';
 import { APP_QUERY_KEYS } from '@/lib/queryKeys';
+import { queryClient } from '@/services/queryClient';
 import { formatDate } from '@/utility/formatDate';
 import { padIndex } from '@/utility/padIndex';
-import { useQuery } from '@tanstack/react-query';
-import { MessageCircle, Play, RefreshCw } from 'lucide-react';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { MessageCircle, Play, RefreshCw, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 
 const getInterviewStatusStyle = (status: InterviewStatus): string => {
   if (status === 'scheduled') return ' capitalize bg-yellow-100 text-yellow-700';
@@ -68,6 +74,17 @@ export default function InterviewHistory() {
     }),
     queryFn: () =>
       listInterviews({ search: debouncedSearch, status, difficultyLevel, page: currentPage }),
+  });
+
+  const deleteInterviewMutation = useMutation({
+    mutationFn: (interviewId: string) => deleteInterview(interviewId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: APP_QUERY_KEYS.interview.root });
+      toast.success(`Deleted Interview successfully`);
+    },
+    onError: () => {
+      toast.error('Failed to delete interview');
+    },
   });
 
   return (
@@ -121,7 +138,11 @@ export default function InterviewHistory() {
               </SelectContent>
             </Select>
 
-            <Button onClick={resetFilters} variant='outline' disabled={!search.trim() && !difficultyLevel && !status}>
+            <Button
+              onClick={resetFilters}
+              variant="outline"
+              disabled={!search.trim() && !difficultyLevel && !status}
+            >
               Reset
             </Button>
           </div>
@@ -148,6 +169,7 @@ export default function InterviewHistory() {
                   recentInterviews &&
                   (recentInterviews.results.length > 0
                     ? recentInterviews.results.map((interview, index) => {
+                        const actionsDisabled = deleteInterviewMutation.isPending;
                         const actions: RowAction[] = [];
                         if (interview.status === 'scheduled') {
                           actions.push({
@@ -155,6 +177,7 @@ export default function InterviewHistory() {
                             label: 'Start',
                             icon: <Play className="h-4 w-4" />,
                             onSelect: () => navigate(`/interview/${interview.id}`),
+                            disabled: actionsDisabled,
                           });
                         }
 
@@ -164,6 +187,7 @@ export default function InterviewHistory() {
                             label: 'Resume / Retake',
                             icon: <RefreshCw className="h-4 w-4" />,
                             onSelect: () => navigate(`/interview/${interview.id}`),
+                            disabled: actionsDisabled,
                           });
                         }
                         if (interview.status === 'completed') {
@@ -173,6 +197,7 @@ export default function InterviewHistory() {
                               label: 'Feedback',
                               icon: <MessageCircle className="h-4 w-4" />,
                               onSelect: () => navigate(`/interview/${interview.id}/feedback`),
+                              disabled: actionsDisabled,
                             },
                             {
                               key: 'retake',
@@ -180,9 +205,18 @@ export default function InterviewHistory() {
                               icon: <RefreshCw className="h-4 w-4" />,
                               tone: 'danger',
                               onSelect: () => navigate(`/interview/${interview.id}`),
+                              disabled: actionsDisabled,
                             },
                           );
                         }
+                        actions.push({
+                          key: 'delete',
+                          label: 'Delete interview',
+                          icon: <Trash2 className="size-4 text-destructive" />,
+                          tone: 'danger',
+                          onSelect: () => deleteInterviewMutation.mutate(interview.id),
+                          disabled: actionsDisabled,
+                        });
 
                         return (
                           <tr key={interview.id}>

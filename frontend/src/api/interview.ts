@@ -150,3 +150,7 @@ export const retakeInterview = async (interviewId: string): Promise<UpdatedInter
   );
   return mapUpdatedInterviewResponse(mapApiResponse(data));
 };
+
+export const deleteInterview = async (interviewId: string) => {
+  await apiClient.delete(`/interview/${interviewId}`);
+};

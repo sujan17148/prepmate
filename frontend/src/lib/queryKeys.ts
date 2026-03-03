@@ -13,7 +13,7 @@ export const APP_QUERY_KEYS = {
       search?: string;
       page?: number;
       limit?: number;
-    }) => ['app', 'interviews', params] as const,
+    }) => ['app', 'interview', params] as const,
     listQuestions: (params: { interviewId?: string }) =>
       ['app', 'interview', 'questions', params] as const,
     feedback: {
