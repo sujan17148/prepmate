@@ -104,12 +104,11 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
     };
 
     recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
-      if (event.error === 'no-speech') return;
+      clearSilenceTimer();
       if (isIntentionalStopRef.current) {
         isIntentionalStopRef.current = false;
         return;
       }
-      clearSilenceTimer();
       setVoiceStatus('error');
       console.error('Speech recognition error:', event.error);
     };
