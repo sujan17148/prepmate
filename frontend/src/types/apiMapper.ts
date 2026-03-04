@@ -3,29 +3,44 @@ export interface ApiResponse<T> {
   data: T;
 }
 
-export interface PaginatedApiResponse<T> {
-  message: string;
-  count: number;
-  hasNext: boolean;
-  hasPrevious: boolean;
-  data: T[];
-}
-
 export const mapApiResponse = <T>(response: ApiResponse<T>): T => {
   if (!response?.data) throw new Error('Invalid API response');
   return response.data;
 };
 
-export const mapPaginatedApiResponse = <T>(response: PaginatedApiResponse<T>) => {
-  if (!response || typeof response !== 'object' || !Array.isArray(response.data)) {
+export interface RawPaginatedResponse<T> {
+  message: string;
+  data: {
+    results: T[];
+    count: number;
+    hasNext: boolean;
+    hasPrevious: boolean;
+  };
+}
+
+export interface PaginatedResponse<T> {
+  results: T[];
+  count: number;
+  hasNext: boolean;
+  hasPrevious: boolean;
+}
+
+export const mapPaginatedResponse = <T>(
+  response: RawPaginatedResponse<T>,
+): PaginatedResponse<T> => {
+  if (
+    !response ||
+    typeof response !== 'object' ||
+    !response.data ||
+    !Array.isArray(response.data.results)
+  ) {
     throw new Error('Invalid paginated API response format');
   }
 
   return {
-    data: response.data,
-    count: response.count,
-    hasNext: response.hasNext,
-    hasPrevious: response.hasPrevious,
-    message: response.message,
+    results: response.data.results ?? [],
+    count: response.data.count ?? 0,
+    hasNext: response.data.hasNext ?? false,
+    hasPrevious: response.data.hasPrevious ?? false,
   };
 };

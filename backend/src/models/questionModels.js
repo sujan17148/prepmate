@@ -15,6 +15,9 @@ export const createQuestionTable = async () => {
     REFERENCES interviews(id)
     ON DELETE CASCADE,
 
+  CONSTRAINT uq_question_interview
+    UNIQUE (id, interview_id)
+
   CONSTRAINT unique_question_order
     UNIQUE (interview_id, question_order)
 );`;
@@ -35,6 +38,13 @@ export const insertManyQuestions = async (questions) => {
     RETURNING *;
   `;
 
+  const { rows } = await pool.query(query, values);
+  return rows;
+};
+
+export const listInterviewQuestions = async (interviewId) => {
+  const query = `SELECT id,interview_id,question_text,question_order FROM interview_questions WHERE interview_id=$1`;
+  const values = [interviewId];
   const { rows } = await pool.query(query, values);
   return rows;
 };

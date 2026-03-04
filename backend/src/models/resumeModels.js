@@ -9,6 +9,7 @@ export const createResumeTable = async () => {
   original_name VARCHAR(255) NOT NULL,
   file_type VARCHAR(20),
   summary TEXT,
+  cleaned_text TEXT NOT NULL,
   size INT NOT NULL DEFAULT 0,  
   uploaded_at TIMESTAMP NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMP NOT NULL DEFAULT NOW()
@@ -22,17 +23,34 @@ export const listResumes = async (userId) => {
   return rows;
 };
 
-export const getResumeSummary = async (resumeId) => {
-  const query = `SELECT summary FROM resumes WHERE id=$1 LIMIT 1`;
-  const values = [resumeId];
-  const { rows } = await pool.query(query, values);
+export const getResumeById = async (resumeId) => {
+  const query = `SELECT * FROM resumes WHERE id=$1`;
+  const { rows } = await pool.query(query, [resumeId]);
   return rows[0];
 };
 
 export const saveResume = async (payload) => {
-  const { userId, fileUrl, publicId, originalName, fileType, fileSize, summary = null } = payload;
-  const query = `INSERT INTO resumes (user_id,file_url,public_id,original_name,file_type,size,summary) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`;
-  const values = [userId, fileUrl, publicId, originalName, fileType, fileSize, summary];
+  const {
+    userId,
+    fileUrl,
+    publicId,
+    originalName,
+    fileType,
+    fileSize,
+    cleanedText,
+    summary = null,
+  } = payload;
+  const query = `INSERT INTO resumes (user_id,file_url,public_id,original_name,file_type,size,cleaned_text,summary) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`;
+  const values = [
+    userId,
+    fileUrl,
+    publicId,
+    originalName,
+    fileType,
+    fileSize,
+    cleanedText,
+    summary,
+  ];
   const { rows } = await pool.query(query, values);
   return rows[0];
 };

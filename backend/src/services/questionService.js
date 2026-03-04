@@ -1,38 +1,82 @@
 import { config } from '../config/config.js';
 import Groq from 'groq-sdk';
 import * as questionModel from '../models/questionModels.js';
+import * as interviewModel from '../models/interviewModels.js';
 import { ApiError } from '../utility/apiError.js';
 
-export const generateQuestions = async (payload, maxRetries = 2) => {
+const getStatusMessage = (status) =>
+  ({
+    generating: 'Generating questions in background...',
+    failed: 'Question generation failed',
+    ready: 'Questions ready!',
+  })[status] || 'Unknown status';
+
+export const changeQuestionStatus = async ({ interviewId, status = null }) => {
+  const updated = await interviewModel.changeQuestionStatus({
+    interviewId,
+    status,
+  });
+  if (!updated) {
+    throw new NotFoundError('Interview not found');
+  }
+  return updated;
+};
+
+export const generateQuestions = async (payload, maxRetries = 2, noOfQuestions = 15) => {
   const { summary, role, difficultyLevel } = payload;
   const groq = new Groq({ apiKey: config.groqApiKey });
-  //   const prompt = `2 questions from resume: ${summary}
-  // Use CV skills/projects first (${role} secondary)
-  // ${difficultyLevel} = CV-relative
+  const prompt = `
+You are generating interview questions for a verbal interview system.
 
-  // **VALID JSON ONLY:** [{"question":"q1"},{"question":"q2"}]`;
+CONTEXT (use in priority order):
+1. Resume summary or job description (if provided)
+2. Role
+3. Difficulty level
 
-  const prompt = `Generate EXACTLY 15 verbal interview questions from CV: ${summary}
-Role: ${role} (${difficultyLevel})
+Role: ${role}
+Difficulty: ${difficultyLevel}
+Context text:
+${summary}
 
-Question mix by role level:
-- Intern: 12 theory, 3 projects (0 exp)
-- Mid: 8 theory, 4 projects, 3 exp  
-- Senior: 5 theory, 5 projects, 5 exp
+QUESTION DISTRIBUTION (by difficulty):
+- Easy: ~80% theory, ~20% project-based, ~0% experience
+- Medium: ~55% theory, ~30% project-based, ~15% experience
+- Hard: ~35% theory, ~35% project-based, ~30% experience
 
-Order: theory → projects → exp
-Available CV content only - skip unavailable categories
-Skip coding questions that requires writing code
+RULES (MANDATORY):
+- Generate EXACTLY 15 questions
+- Questions must be verbal (no coding or writing code)
+- Use ONLY the provided context; do not invent experience
+- Skip categories if context is missing
+- DO NOT explain your reasoning
+- DO NOT include headings, markdown, or commentary
+- DO NOT include any text before or after the JSON
 
-**EXACTLY 15 questions. JSON array ONLY:**
-[{"question":"q1"},{"question":"q2"},...15 total]`;
+OUTPUT FORMAT (STRICT):
+Return ONLY a valid JSON array.
+Each item must match exactly:
+{"question":"<text>"}
+
+VALID OUTPUT EXAMPLE:
+[
+  {"question":"Question 1"},
+  {"question":"Question 2"}
+]
+
+INVALID OUTPUT (DO NOT DO THIS):
+- Explanations
+- Bullet points
+- Headings like "Theory"
+- Markdown
+- Any text outside JSON
+
+If you cannot comply, return an empty JSON array: []
+`;
   for (let attempts = 0; attempts < maxRetries; attempts++) {
-    console.log('attemps : ', attempts);
     try {
       const response = await groq.chat.completions.create({
         model: 'llama-3.1-8b-instant',
         messages: [{ role: 'user', content: prompt }],
-        // max_tokens: 120,
         max_tokens: 700,
         temperature: 0,
       });
@@ -66,4 +110,66 @@ export const generateAndSaveQuestions = async (payload) => {
     questionOrder: idx + 1,
   }));
   await questionModel.insertManyQuestions(questionPayloads);
+  await interviewModel.updateQuestionsCount(interviewId, questionPayloads.length);
+};
+
+export const generateQuestionsInBackground = async ({
+  interviewId,
+  role,
+  summary,
+  difficultyLevel,
+}) => {
+  try {
+    await changeQuestionStatus({
+      interviewId,
+      status: 'generating',
+    });
+
+    await generateAndSaveQuestions({
+      interviewId,
+      role,
+      summary,
+      difficultyLevel,
+    });
+    await changeQuestionStatus({
+      interviewId,
+      status: 'ready',
+    });
+  } catch (err) {
+    console.log('error in background save : ', err);
+    await changeQuestionStatus({
+      interviewId,
+      status: 'failed',
+    });
+  }
+};
+
+export const getQuestions = async (interviewId) => {
+  const interview = await interviewModel.getInterview(interviewId);
+  if (!interview) throw new BadRequestError('Interview does not exist');
+  if (interview.question_status === 'pending') throw new ApiError('Interview scheduling failed');
+
+  if (interview.question_status === 'failed') {
+    generateQuestionsInBackground({
+      interviewId: interview.id,
+      role: interview.role,
+      summary: interview.summary_snapshot,
+      difficultyLevel: interview.difficulty_level,
+    }).catch((err) => {
+      console.log('failed to trigger question regeneration', err);
+    });
+  }
+
+  const questions =
+    interview.question_status === 'ready'
+      ? await questionModel.listInterviewQuestions(interviewId)
+      : [];
+
+  return {
+    message: getStatusMessage(interview.question_status),
+    data: {
+      interview,
+      questions,
+    },
+  };
 };

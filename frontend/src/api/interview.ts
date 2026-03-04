@@ -1,88 +1,156 @@
 import { apiClient } from '@/services/apiClient';
-import { type ApiResponse, mapApiResponse } from '@/types/apiMapper';
+import { mapApiResponse, type ApiResponse } from '@/types/apiMapper';
 
-export interface ScheduleInterviewPayload {
-  role: string;
-  difficulty: string;
-  resumeId?: string;
-  resume?: File;
-}
+export type QuestionStatus = 'ready' | 'generating' | 'pending' | 'failed';
+export type InterviewStatus = 'scheduled' | 'in_progress' | 'abandoned' | 'completed';
+export type InterviewDifficultyLevel = 'easy' | 'medium' | 'hard';
 
-export interface ResumeData {
+export interface RawQuestion {
   id: string;
-  userId: string;
-  originalName: string;
-  size: number;
-  summary: string;
+  interview_id: string;
+  question_text: string;
+  question_order: number;
 }
 
-export interface RawResumeData {
+export interface Question {
   id: string;
-  user_id: string;
-  original_name: string;
-  size: number;
-  summary: string;
+  interviewId: string;
+  questionText: string;
+  questionOrder: number;
 }
 
-export interface InterviewSchedule {
-  id: string;
-  userId: string;
-  summarySnapshot: string;
-  role: string;
-  difficultyLevel: string;
-}
-
-export interface RawInterviewSchedule {
+export interface RawInterview {
   id: string;
   user_id: string;
-  summary_snapshot: string;
   role: string;
-  difficulty_level: string;
+  difficulty_level: InterviewDifficultyLevel;
+  status: InterviewStatus;
+  question_status: QuestionStatus;
+  answer_count: number;
+  questions_count: number;
+  started_at: string | null;
+  finished_at: string | null;
+  overall_score: number | null;
 }
 
-export const mapResumeData = (raw: RawResumeData): ResumeData => ({
-  id: raw.id,
-  userId: raw.user_id,
-  originalName: raw.original_name,
-  size: raw.size,
-  summary: raw.summary,
-});
+export interface Interview {
+  id: string;
+  userId: string;
+  role: string;
+  difficultyLevel: InterviewDifficultyLevel;
+  status: InterviewStatus;
+  questionStatus: QuestionStatus;
+  answerCount: number;
+  questionsCount: number;
+  startedAt: string | null;
+  finishedAt: string | null;
+  overallScore: number | null;
+}
 
-export const mapInterviewSchedule = (raw: RawInterviewSchedule): InterviewSchedule => ({
+export const mapInterview = (raw: RawInterview): Interview => ({
   id: raw.id,
   userId: raw.user_id,
-  summarySnapshot: raw.summary_snapshot,
   role: raw.role,
   difficultyLevel: raw.difficulty_level,
+  status: raw.status,
+  questionStatus: raw.question_status,
+  answerCount: raw.answer_count,
+  questionsCount: raw.questions_count,
+  startedAt: raw.started_at,
+  finishedAt: raw.finished_at,
+  overallScore: raw.overall_score,
 });
 
-export const fetchUserResumes = async (): Promise<ResumeData[]> => {
-  const { data } = await apiClient.get<ApiResponse<RawResumeData[]>>(`/resume`);
-  const apiData = mapApiResponse(data);
-  return apiData.map(mapResumeData);
+export interface RawInterviewQuestionResponse {
+  interview: RawInterview;
+  questions: RawQuestion[];
+}
+
+export interface InterviewQuestionResponse {
+  interview: Interview;
+  questions: Question[];
+}
+
+export const mapInterviewQuestion = (
+  raw: RawInterviewQuestionResponse,
+): InterviewQuestionResponse => ({
+  interview: mapInterview(raw.interview),
+  questions: raw.questions.map((q: RawQuestion) => ({
+    id: q.id,
+    interviewId: q.interview_id,
+    questionText: q.question_text,
+    questionOrder: q.question_order,
+  })),
+});
+
+export const getInterviewQuestions = async (
+  interviewId: string,
+): Promise<InterviewQuestionResponse> => {
+  const { data } = await apiClient.get<ApiResponse<RawInterviewQuestionResponse>>(
+    `/questions/${interviewId}`,
+  );
+  const apiResult = mapApiResponse(data);
+  return mapInterviewQuestion(apiResult);
 };
 
-export const scheduleInterview = async (
-  payload: ScheduleInterviewPayload,
-): Promise<InterviewSchedule> => {
-  const formData = new FormData();
-  formData.append('role', payload.role);
-  formData.append('difficultyLevel', payload.difficulty);
-  if (payload.resumeId) {
-    formData.append('resumeId', payload.resumeId);
-  }
+export interface UserAnswer {
+  interviewId: string;
+  questionId: string;
+  questionOrder: number;
+  answer: string;
+}
 
-  if (payload.resume) {
-    formData.append('resume', payload.resume);
-  }
-  const { data } = await apiClient.post<ApiResponse<RawInterviewSchedule>>(
-    `interview/schedule`,
-    formData,
-    {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    },
+export interface UpdatedInterviewResponse {
+  id: string;
+  status: InterviewStatus;
+  answerCount: number;
+}
+export interface RawUpdatedInterviewResponse {
+  id: string;
+  status: InterviewStatus;
+  answer_count: number;
+}
+
+export const mapUpdatedInterviewResponse = (
+  raw: RawUpdatedInterviewResponse,
+): UpdatedInterviewResponse => ({ id: raw.id, status: raw.status, answerCount: raw.answer_count });
+
+export const saveAnswer = async (userAnswer: UserAnswer): Promise<UpdatedInterviewResponse> => {
+  const { data } = await apiClient.post<ApiResponse<RawUpdatedInterviewResponse>>(
+    `/answers/save`,
+    userAnswer,
   );
-  return mapInterviewSchedule(mapApiResponse(data));
+  return mapUpdatedInterviewResponse(mapApiResponse(data));
+};
+
+export const endInterview = async (interviewId: string): Promise<UpdatedInterviewResponse> => {
+  const { data } = await apiClient.patch<ApiResponse<RawUpdatedInterviewResponse>>(
+    `/interview/${interviewId}/end`,
+  );
+  return mapUpdatedInterviewResponse(mapApiResponse(data));
+};
+
+export const startInterview = async (interviewId: string): Promise<UpdatedInterviewResponse> => {
+  const { data } = await apiClient.patch<ApiResponse<RawUpdatedInterviewResponse>>(
+    `/interview/${interviewId}/start`,
+  );
+  return mapUpdatedInterviewResponse(mapApiResponse(data));
+};
+
+export const resumeInterview = async (interviewId: string): Promise<UpdatedInterviewResponse> => {
+  const { data } = await apiClient.patch<ApiResponse<RawUpdatedInterviewResponse>>(
+    `/interview/${interviewId}/resume`,
+  );
+  return mapUpdatedInterviewResponse(mapApiResponse(data));
+};
+
+export const retakeInterview = async (interviewId: string): Promise<UpdatedInterviewResponse> => {
+  const { data } = await apiClient.patch<ApiResponse<RawUpdatedInterviewResponse>>(
+    `/interview/${interviewId}/retake`,
+  );
+  return mapUpdatedInterviewResponse(mapApiResponse(data));
+};
+
+export const deleteInterview = async (interviewId: string) => {
+  await apiClient.delete(`/interview/${interviewId}`);
 };

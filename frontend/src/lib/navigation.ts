@@ -1,4 +1,4 @@
-type AppRouteKeys = 'home' | 'dashboard' | 'settings';
+type AppRouteKeys = 'home' | 'dashboard' | 'history' | 'settings';
 
 type AppNavItems = {
   key: AppRouteKeys;
@@ -17,6 +17,12 @@ export const appNavItems: AppNavItems[] = [
     key: 'dashboard',
     label: 'Dashboard',
     to: '/dashboard',
+    requiresAuth: true,
+  },
+  {
+    key: 'history',
+    label: 'History',
+    to: '/interview',
     requiresAuth: true,
   },
   {

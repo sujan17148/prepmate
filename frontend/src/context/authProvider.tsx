@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState, type PropsWithChildren } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 
 import { queryClient } from '../services/queryClient';
-import { APP_QUERY_KEYS} from '../lib/queryKeys';
+import { APP_QUERY_KEYS } from '../lib/queryKeys';
 import { toast } from 'sonner';
 import { AuthContext, type AuthContextValue } from './authContext';
 import {
@@ -14,12 +14,11 @@ import {
 } from '@api/auth';
 
 type AuthProviderProps = PropsWithChildren;
-
 export const AuthProvider = ({ children }: AuthProviderProps) => {
-  const TOKEN_REFRESH_INTERVAL = 14 * 60 * 1000; // 14 minutes
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const hasInitializeRef = useRef(false);
 
   const signOut = useCallback(async () => {
     await logoutUser();
@@ -42,14 +41,11 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
 
   //load tokens on initial load
   useEffect(() => {
-    let isMounted = true;
+    if (hasInitializeRef.current) return;
 
     const initAuth = async () => {
       try {
         const tokens = await refreshAccessToken();
-
-        if (!isMounted) return;
-
         if (tokens?.accessToken) {
           setCurrentAccessToken(tokens.accessToken);
           setAuthTokens(tokens);
@@ -59,43 +55,38 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
           await signOut();
         }
       } catch {
-        if (!isMounted) return;
         await signOut();
       } finally {
-        if (isMounted) {
-          setIsLoading(false);
-        }
+        setIsLoading(false);
+        hasInitializeRef.current = true;
       }
     };
-
     initAuth();
-
-    return () => {
-      isMounted = false;
-    };
   }, [setAuthTokens, signOut]);
 
   //periodic token refresh
   useEffect(() => {
-    if (!accessToken) return;
-
-    const interval = setInterval(async () => {
-      try {
-        const tokens = await refreshAccessToken();
-        if (tokens?.accessToken) {
-          setAuthTokens(tokens);
-        } else {
-          toast.error('Session expired, signing out');
+    if (!hasInitializeRef.current || !accessToken) return;
+    const interval = setInterval(
+      async () => {
+        try {
+          const tokens = await refreshAccessToken();
+          if (tokens?.accessToken) {
+            setAuthTokens(tokens);
+          } else {
+            toast.error('Session expired, signing out');
+            await signOut();
+          }
+        } catch {
+          toast.error('Periodic token refresh failed');
           await signOut();
         }
-      } catch {
-        toast.error('Periodic token refresh failed');
-        await signOut();
-      }
-    }, TOKEN_REFRESH_INTERVAL);
+      },
+      14 * 60 * 1000,
+    );
 
     return () => clearInterval(interval);
-  }, [accessToken, setAuthTokens, signOut]);
+  }, [setAuthTokens, signOut, accessToken]);
 
   // Keep access token synced with API
   useEffect(() => {

@@ -10,13 +10,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { Mic, Zap, Brain, Flame, FileText, Upload, Loader2, Play } from 'lucide-react';
+import { Mic, Zap, Brain, Flame, FileText, Upload, Loader2, Play, AlignLeft } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-  fetchUserResumes,
-  scheduleInterview,
-  type ScheduleInterviewPayload,
-} from '@/api/interview';
+import { fetchUserResumes, scheduleInterview, type ScheduleInterviewPayload } from '@/api/schedule';
 import { APP_QUERY_KEYS } from '@/lib/queryKeys';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { extractError } from '@/utility/extractError';
@@ -26,19 +22,21 @@ import { toast } from 'sonner';
 import { queryClient } from '@/services/queryClient';
 import { useNavigate } from 'react-router-dom';
 import Modal from '@/components/ui/modal';
+import { Textarea } from '@/components/ui/textarea';
 
 const roles = [
-  'Intern',
-  'Junior Developer',
   'Frontend Developer',
   'Backend Developer',
-  'Fullstack Developer',
-  'Senior Frontend',
-  'Senior Backend',
-  'Senior Fullstack',
+  'Full Stack Developer',
+  'Mobile App Developer',
   'DevOps Engineer',
+  'Data Engineer',
   'Data Scientist',
+  'Machine Learning Engineer',
+  'QA / Test Engineer',
   'Product Manager',
+  'UI/UX Designer',
+  'System Design Engineer',
 ];
 
 const difficulties = [
@@ -48,12 +46,15 @@ const difficulties = [
 ];
 
 type Difficulty = 'easy' | 'medium' | 'hard';
+type InputMode = 'resume' | 'job-description';
 
 interface ScheduleFormData {
   role: string;
   difficulty: Difficulty;
   resumeId: string;
   resume: File | null;
+  jobDescription: string;
+  inputMode: InputMode;
 }
 
 const defaultScheduleFormData: ScheduleFormData = {
@@ -61,6 +62,8 @@ const defaultScheduleFormData: ScheduleFormData = {
   difficulty: 'easy',
   resumeId: '',
   resume: null,
+  jobDescription: '',
+  inputMode: 'job-description',
 };
 
 export default function InterviewSchedule() {
@@ -79,6 +82,15 @@ export default function InterviewSchedule() {
     queryKey: APP_QUERY_KEYS.resume.list,
     queryFn: fetchUserResumes,
   });
+
+  const resetScheduleFormData = () => {
+    setScheduleFormData((prev) => ({
+      ...prev,
+      resumeId: '',
+      resume: null,
+      jobDescription: '',
+    }));
+  };
 
   const openScheduleSuccessModal = (id: string) => {
     setScheduledInterviewId(id);
@@ -102,35 +114,48 @@ export default function InterviewSchedule() {
   });
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || !files[0]) return;
+    const file = e.target.files?.[0];
+    if (!file) return;
+
     setScheduleFormData((prev) => ({
       ...prev,
-      resume: files[0],
+      resume: file,
     }));
   };
   const handleScheduleInterview = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setScheduleFormError(null);
+
     if (!scheduleFormData.role) {
-      setScheduleFormError('Role is required');
+      return setScheduleFormError('Role is required');
     }
+
     if (!scheduleFormData.difficulty) {
-      setScheduleFormError('Difficulty is required');
+      return setScheduleFormError('Difficulty is required');
     }
-    if (!scheduleFormData.resumeId && !scheduleFormData.resume) {
-      setScheduleFormError('Set an existing resume or upload a new one');
+
+    const hasResume = Boolean(scheduleFormData.resumeId) || Boolean(scheduleFormData.resume);
+    const hasJobDescription = Boolean(scheduleFormData.jobDescription.trim());
+
+    if (!hasResume && !hasJobDescription) {
+      return setScheduleFormError('Provide a job description or select/upload a resume');
     }
-    const payload: Partial<ScheduleInterviewPayload> = {
+
+    const payload: ScheduleInterviewPayload = {
       role: scheduleFormData.role,
       difficulty: scheduleFormData.difficulty,
     };
-    if (scheduleFormData.resume) {
-      payload.resume = scheduleFormData.resume;
-    } else if (scheduleFormData.resumeId) {
-      payload.resumeId = scheduleFormData.resumeId;
+
+    if (scheduleFormData.inputMode === 'job-description') {
+      payload.jobDescription = scheduleFormData.jobDescription.trim();
+    } else {
+      if (scheduleFormData.resume) {
+        payload.resume = scheduleFormData.resume;
+      } else if (scheduleFormData.resumeId) {
+        payload.resumeId = scheduleFormData.resumeId;
+      }
     }
-    scheduleInterviewMutation.mutate(payload as ScheduleInterviewPayload);
+    scheduleInterviewMutation.mutate(payload);
   };
 
   return (
@@ -207,86 +232,194 @@ export default function InterviewSchedule() {
         </div>
 
         <div className="rounded-xl border border-border bg-card p-6 shadow-card">
-          <Label className="text-base font-display font-semibold mb-3 block">Resume</Label>
+          <Label className="text-base font-display font-semibold mb-3 block">
+            Interview Context
+          </Label>
+
           <p className="text-sm text-muted-foreground mb-4">
-            Choose an existing resume or upload a new one
+            Provide a job description or your resume to tailor the questions
           </p>
-          <Tabs
-            defaultValue="existing"
-            onValueChange={() => {
-              setScheduleFormData((prev) => ({
-                ...prev,
-                resumeId: '',
-                resume: null,
-              }));
-            }}
-          >
-            <TabsList className="mb-4">
-              <TabsTrigger value="existing" className="flex-1 sm:flex-none gap-1.5">
-                <FileText className="h-4 w-4" />
-                Existing
-              </TabsTrigger>
-              <TabsTrigger value="upload" className="flex-1 sm:flex-none gap-1.5">
-                <Upload className="h-4 w-4" />
-                Upload New
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="existing">
-              {resumeError && (
-                <Alert variant="destructive">
-                  <AlertTitle>Unable to load Your Resumes</AlertTitle>
-                  <AlertDescription>{extractError(resumeError)}</AlertDescription>
-                </Alert>
+
+          {/* Mode selector */}
+          <div className="grid grid-cols-2 gap-3 mb-5">
+            <button
+              type="button"
+              onClick={() => {
+                setScheduleFormData((prev) => ({
+                  ...prev,
+                  inputMode: 'job-description',
+                }));
+                resetScheduleFormData();
+              }}
+              className={cn(
+                'flex items-center gap-3 rounded-xl border-2 p-4 transition-all cursor-pointer text-left',
+                scheduleFormData.inputMode === 'job-description'
+                  ? 'border-primary bg-primary/5 shadow-sm'
+                  : 'border-border hover:border-primary/40 hover:bg-accent/50',
               )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {!resumeLoading &&
-                  !resumeError &&
-                  resumeData &&
-                  (resumeData.length > 0 ? (
-                    resumeData.map((cv) => (
-                      <button
-                        key={cv.id}
-                        type="button"
-                        onClick={() =>
-                          setScheduleFormData((prev) => ({ ...prev, resumeId: cv.id }))
-                        }
-                        className={cn(
-                          'flex items-center gap-3 rounded-xl border-2 p-4 text-left transition-all cursor-pointer',
-                          scheduleFormData.resumeId === cv.id
-                            ? 'border-primary bg-primary/5 shadow-sm'
-                            : 'border-border hover:border-primary/40 hover:bg-accent/50',
-                        )}
-                      >
-                        <FileText
-                          className={cn(
-                            'h-8 w-8 shrink-0',
-                            scheduleFormData.resumeId === cv.id
-                              ? 'text-primary'
-                              : 'text-muted-foreground',
-                          )}
-                        />
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium truncate">{cv.originalName}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {Number(cv.size / 1024).toFixed(2)} KB
-                          </p>
-                        </div>
-                      </button>
-                    ))
-                  ) : (
-                    <p className="text-xs text-destructive">No CV uploaded yet</p>
-                  ))}
-              </div>
-            </TabsContent>
-            <TabsContent value="upload">
-              <Input
-                type="file"
-                accept=".pdf"
-                onChange={handleFileChange}
-                className="text-sm max-w-sm"
+            >
+              <AlignLeft
+                className={cn(
+                  'h-5 w-5 shrink-0',
+                  scheduleFormData.inputMode === 'job-description'
+                    ? 'text-primary'
+                    : 'text-muted-foreground',
+                )}
               />
-            </TabsContent>
-          </Tabs>
+              <div>
+                <p className="text-sm font-semibold">Job Description</p>
+                <p className="text-xs text-muted-foreground">Paste the JD</p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setScheduleFormData((prev) => ({
+                  ...prev,
+                  inputMode: 'resume',
+                }));
+                resetScheduleFormData();
+              }}
+              className={cn(
+                'flex items-center gap-3 rounded-xl border-2 p-4 transition-all cursor-pointer text-left',
+                scheduleFormData.inputMode === 'resume'
+                  ? 'border-primary bg-primary/5 shadow-sm'
+                  : 'border-border hover:border-primary/40 hover:bg-accent/50',
+              )}
+            >
+              <FileText
+                className={cn(
+                  'h-5 w-5 shrink-0',
+                  scheduleFormData.inputMode === 'resume'
+                    ? 'text-primary'
+                    : 'text-muted-foreground',
+                )}
+              />
+              <div>
+                <p className="text-sm font-semibold">Resume / CV</p>
+                <p className="text-xs text-muted-foreground">Upload or choose</p>
+              </div>
+            </button>
+          </div>
+
+          {/* Content */}
+          {scheduleFormData.inputMode === 'job-description' ? (
+            <Textarea
+              value={scheduleFormData.jobDescription}
+              onChange={(e) =>
+                setScheduleFormData((prev) => ({
+                  ...prev,
+                  jobDescription: e.target.value,
+                }))
+              }
+              placeholder="Paste the full job description here…"
+              className="text-sm min-h-22"
+            />
+          ) : (
+            <Tabs
+              defaultValue="existing"
+              className="w-full"
+              onValueChange={() => {
+                setScheduleFormData((prev) => ({
+                  ...prev,
+                  resumeId: '',
+                  resume: null,
+                }));
+              }}
+            >
+              <TabsList className="w-full grid grid-cols-2 mb-4">
+                <TabsTrigger value="existing" className="flex-1 sm:flex-none gap-1.5">
+                  <FileText className="h-4 w-4" />
+                  Existing
+                </TabsTrigger>
+                <TabsTrigger value="upload" className="flex-1 sm:flex-none gap-1.5">
+                  <Upload className="h-4 w-4" />
+                  Upload New
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="existing">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {!resumeLoading &&
+                    !resumeError &&
+                    resumeData &&
+                    (resumeData.length > 0 ? (
+                      resumeData.map((cv) => (
+                        <button
+                          key={cv.id}
+                          type="button"
+                          onClick={() =>
+                            setScheduleFormData((prev) => ({
+                              ...prev,
+                              resumeId: prev.resumeId === cv.id ? '' : cv.id,
+                            }))
+                          }
+                          className={cn(
+                            'flex items-center gap-3 rounded-xl border-2 p-4 text-left transition-all cursor-pointer',
+                            scheduleFormData.resumeId === cv.id
+                              ? 'border-primary bg-primary/5 shadow-sm'
+                              : 'border-border hover:border-primary/40 hover:bg-accent/50',
+                          )}
+                        >
+                          <FileText
+                            className={cn(
+                              'h-8 w-8 shrink-0',
+                              scheduleFormData.resumeId === cv.id
+                                ? 'text-primary'
+                                : 'text-muted-foreground',
+                            )}
+                          />
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium truncate">{cv.originalName}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {(cv.size / 1024).toFixed(0)} KB
+                            </p>
+                          </div>
+                        </button>
+                      ))
+                    ) : (
+                      <p className="text-xs text-muted-foreground">No resume uploaded yet</p>
+                    ))}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="upload">
+                {scheduleFormData.resume ? (
+                  <div className="flex items-center gap-3 rounded-xl border-2 border-primary bg-primary/5 p-4">
+                    <Upload className="h-8 w-8 text-primary shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium truncate">{scheduleFormData.resume.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {(scheduleFormData.resume.size / 1024).toFixed(0)} KB
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        setScheduleFormData((prev) => ({
+                          ...prev,
+                          resume: null,
+                        }))
+                      }
+                      className="text-xs text-muted-foreground"
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ) : (
+                  <Input
+                    type="file"
+                    accept=".pdf"
+                    onChange={handleFileChange}
+                    className="text-sm w-full"
+                  />
+                )}
+              </TabsContent>
+            </Tabs>
+          )}
         </div>
         <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2 pb-8">
           <Button variant="outline" onClick={() => navigate(-1)}>

@@ -11,6 +11,8 @@ import Settings from '@/features/settings/setting';
 import ProtectedRoute from '@/app/ProtectedRoute';
 import InterviewSchedule from '@/features/interview/pages/schedule';
 import Interview from '@/features/interview/pages/interview';
+import InterviewFeedback from '@/features/interview/pages/feedback';
+import InterviewHistory from '@/features/interview/pages/history';
 
 function App() {
   const { isLoading } = useAuthContext();
@@ -28,7 +30,9 @@ function App() {
         <Route path="/" element={<PublicLayout />}>
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="/interview" element={<InterviewHistory />} />
           <Route path="interview/schedule" element={<InterviewSchedule />} />
+          <Route path="/interview/:id/feedback" element={<InterviewFeedback />} />
         </Route>
         <Route path="/interview/:id" element={<Interview />} />
       </Route>

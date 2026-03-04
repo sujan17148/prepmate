@@ -1,6 +1,505 @@
-import { useParams } from 'react-router-dom';
+import {
+  endInterview,
+  getInterviewQuestions,
+  resumeInterview,
+  retakeInterview,
+  saveAnswer,
+  startInterview,
+  type Interview,
+  type InterviewQuestionResponse,
+  type UserAnswer,
+} from '@/api/interview';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import Modal from '@/components/ui/modal';
+import AiMicCard from '@/features/interview/components/aiMicCard';
+import {
+  CenteredLoader,
+  ErrorState,
+  FailedState,
+} from '@/features/interview/components/interviewStates';
+import UserProfileCard from '@/features/interview/components/userProfileCard';
+import { useInterviewGuard } from '@/hooks/useInterviewGaurd';
+import { useVoice } from '@/hooks/useVoice';
+import { APP_QUERY_KEYS } from '@/lib/queryKeys';
+import { queryClient } from '@/services/queryClient';
+import { extractError } from '@/utility/extractError';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ChevronLeft, Loader, Mic, Phone } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
 
 export default function Interview() {
   const { id: interviewId } = useParams();
-  return <h1>interview page</h1>;
+  const navigate = useNavigate();
+
+  const isSavingRef = useRef(false);
+  const saveAnswerCallbackRef = useRef<(transcript: string) => void>(() => {});
+
+  const [interviewError, setInterviewError] = useState<string | null>(null);
+  const [isInterviewEndedManually, setIsInterviewEndedManually] = useState(false);
+
+  // ---------------- Question query ----------------
+  const interviewDataQuery = useQuery({
+    queryKey: APP_QUERY_KEYS.interview.listQuestions({ interviewId }),
+    queryFn: () => getInterviewQuestions(interviewId!),
+    refetchInterval: (query) =>
+      query.state.data?.interview?.questionStatus === 'generating' ? 1000 : false,
+    refetchIntervalInBackground: true,
+    staleTime: 0,
+    enabled: !!interviewId,
+  });
+
+  const questions = interviewDataQuery.data?.questions;
+  const interview = interviewDataQuery.data?.interview;
+  const isInterviewDataLoading = interviewDataQuery.isLoading || interviewDataQuery.isPending;
+  const interviewDataError = interviewDataQuery.error;
+
+  const { voiceStatus, setVoiceStatus, speak, speakOnly, stopListening, stopSpeaking } = useVoice(
+    (transcript) => saveAnswerCallbackRef.current(transcript),
+  );
+
+  // ---------------- Mutations ----------------
+  // const saveAnswerMutation = useMutation({
+  //   mutationFn: (payload: UserAnswer) => saveAnswer(payload),
+  //   onMutate: () => setVoiceStatus('processing'),
+  //   onSuccess: (updatedInterview) => {
+  //     setVoiceStatus('idle');
+  //     setInterviewError(null);
+
+  //     queryClient.setQueryData<InterviewQuestionResponse>(
+  //       APP_QUERY_KEYS.interview.listQuestions({ interviewId }),
+  //       (old) =>
+  //         old
+  //           ? {
+  //               ...old,
+  //               interview: {
+  //                 ...old.interview,
+  //                 ...updatedInterview,
+  //               },
+  //             }
+  //           : old,
+  //     );
+
+  //     const nextQuestion = questions?.find(
+  //       (q) => q.questionOrder === updatedInterview.answerCount + 1,
+  //     );
+
+  //     if (!nextQuestion) {
+  //       speakOnly('Thank you, the interview is complete.', () => {
+  //         endInterviewMutation.mutate(interview!.id);
+  //       });
+  //       return;
+  //     }
+
+  //     speak(nextQuestion.questionText);
+  //   },
+  //   onError: (err) => {
+  //     isSavingRef.current = false;
+  //     setVoiceStatus('idle');
+  //     setInterviewError(extractError(err) || 'Something went wrong');
+  //   },
+  // });
+
+  const handleMutationError = (err: unknown) => {
+    setVoiceStatus('idle');
+    isSavingRef.current = false;
+    setInterviewError(extractError(err) || 'Something went wrong');
+
+    // Optimistically mark abandoned
+    queryClient.setQueryData<InterviewQuestionResponse>(
+      APP_QUERY_KEYS.interview.listQuestions({ interviewId }),
+      (old) => (old ? { ...old, interview: { ...old.interview, status: 'abandoned' } } : old),
+    );
+
+    if (interview?.status === 'in_progress') {
+      endInterviewMutation.mutate();
+    }
+  };
+
+  const saveAnswerMutation = useMutation({
+    mutationFn: (payload: UserAnswer) => saveAnswer(payload),
+    onMutate: () => {
+      isSavingRef.current = true;
+      setVoiceStatus('processing');
+    },
+    onSuccess: (updatedInterview) => {
+      setVoiceStatus('idle');
+      setInterviewError(null);
+      isSavingRef.current = false;
+      queryClient.setQueryData<InterviewQuestionResponse>(
+        APP_QUERY_KEYS.interview.listQuestions({ interviewId }),
+        (old) =>
+          old
+            ? {
+                ...old,
+                interview: {
+                  ...old.interview,
+                  ...updatedInterview,
+                },
+              }
+            : old,
+      );
+
+      // Speak next question if exists
+      const nextIndex = updatedInterview.answerCount + 1;
+      const nextQuestion = questions?.find((q) => q.questionOrder === nextIndex);
+      if (nextQuestion) {
+        speak(nextQuestion.questionText);
+      } else {
+        speakOnly('Thank you, the interview is complete.', () => {
+          if (interview) endInterviewMutation.mutate();
+        });
+      }
+    },
+    onError: handleMutationError,
+  });
+
+  // Setup callback for voice hook
+  useEffect(() => {
+    saveAnswerCallbackRef.current = (transcript: string) => {
+      if (isSavingRef.current || !interview || !questions) return;
+      const currentIndex = interview.answerCount + 1;
+      const question = questions.find((q) => q.questionOrder === currentIndex);
+      if (!question) return;
+
+      saveAnswerMutation.mutate({
+        interviewId: interview.id,
+        questionOrder: currentIndex,
+        questionId: question.id,
+        answer: transcript,
+      });
+    };
+  }, [interview, questions, saveAnswerMutation]);
+
+  const startInterviewMutation = useMutation({
+    mutationFn: () => startInterview(interview!.id),
+    onSuccess: (updatedInterview) => {
+      setVoiceStatus('idle');
+      setInterviewError(null);
+      if (!questions) return;
+      const firstQuestion = questions.find((q) => q.questionOrder === 1);
+      if (firstQuestion) speak(firstQuestion.questionText);
+      queryClient.setQueryData<InterviewQuestionResponse>(
+        APP_QUERY_KEYS.interview.listQuestions({ interviewId }),
+        (old) =>
+          old
+            ? {
+                ...old,
+                interview: {
+                  ...old.interview,
+                  ...updatedInterview,
+                },
+              }
+            : old,
+      );
+    },
+    onError: handleMutationError,
+  });
+
+  const endInterviewMutation = useMutation({
+    mutationFn: () => endInterview(interview!.id),
+    onMutate: () => {
+      stopListening();
+      stopSpeaking();
+      setVoiceStatus('idle');
+    },
+    onSuccess: (updatedInterview) => {
+      setInterviewError(null);
+      queryClient.setQueryData<InterviewQuestionResponse>(
+        APP_QUERY_KEYS.interview.listQuestions({ interviewId }),
+        (old) =>
+          old
+            ? {
+                ...old,
+                interview: {
+                  ...old.interview,
+                  ...updatedInterview,
+                },
+              }
+            : old,
+      );
+
+      if (updatedInterview.status === 'completed') navigate(`/interview/${interviewId}/feedback`);
+    },
+    onError: (err) => {
+      setVoiceStatus('idle');
+      setInterviewError(extractError(err) || 'Failed to end interview');
+    },
+  });
+
+  const resumeInterviewMutation = useMutation({
+    mutationFn: () => resumeInterview(interview!.id),
+    onSuccess: (updatedInterview) => {
+      setVoiceStatus('idle');
+      setInterviewError(null);
+      setIsInterviewEndedManually(false);
+      queryClient.setQueryData<InterviewQuestionResponse>(
+        APP_QUERY_KEYS.interview.listQuestions({ interviewId }),
+        (old) =>
+          old
+            ? {
+                ...old,
+                interview: {
+                  ...old.interview,
+                  ...updatedInterview,
+                },
+              }
+            : old,
+      );
+
+      const nextIndex = updatedInterview.answerCount + 1;
+      const nextQuestion = questions?.find((q) => q.questionOrder === nextIndex);
+      if (nextQuestion) speak(nextQuestion.questionText);
+    },
+    onError: handleMutationError,
+  });
+
+  const retakeInterviewMutation = useMutation({
+    mutationFn: () => retakeInterview(interview!.id),
+    onMutate: () => setVoiceStatus('processing'),
+    onSuccess: (updatedInterview) => {
+      setVoiceStatus('idle');
+      setInterviewError(null);
+      setIsInterviewEndedManually(false);
+      queryClient.setQueryData<InterviewQuestionResponse>(
+        APP_QUERY_KEYS.interview.listQuestions({ interviewId }),
+        (old) =>
+          old
+            ? {
+                ...old,
+                interview: {
+                  ...old.interview,
+                  ...updatedInterview,
+                },
+              }
+            : old,
+      );
+
+      const firstQuestion = questions?.find((q) => q.questionOrder === 1);
+      if (firstQuestion) speak(firstQuestion.questionText);
+    },
+    onError: handleMutationError,
+  });
+  // ---------------- Guards for tab leave / refresh ----------------
+  useInterviewGuard({
+    isActive: interview?.status === 'in_progress',
+    onEnd: () => {
+      stopListening();
+      stopSpeaking();
+      if (interview) endInterviewMutation.mutate();
+    },
+    apiEndpoint: `/api/interviews/${interview?.id}/end`,
+  });
+  // ---------------- Render ----------------
+  if (isInterviewDataLoading) return <CenteredLoader title="Loading interview..." />;
+  if (interviewDataError) return <ErrorState error={interviewDataError} />;
+  if (interview?.questionStatus === 'generating')
+    return (
+      <CenteredLoader
+        title="Preparing your interview"
+        subtitle="Generating questions, this may take a few seconds"
+      />
+    );
+  if (interview?.questionStatus === 'failed')
+    return (
+      <FailedState
+        message="We couldn’t generate interview questions this time."
+        isLoading={interviewDataQuery.isLoading || interviewDataQuery.isFetching}
+        refetch={interviewDataQuery.refetch}
+      />
+    );
+
+  return (
+    <div className="min-h-screen">
+      {/* Header */}
+      <div className="border-b border-border bg-card/60 backdrop-blur-md">
+        <nav className="max-w-5xl h-16 mx-auto flex items-center justify-between">
+          <span className="text-xl font-display font-bold text-primary">Prepmate</span>
+          <Badge
+            variant="outline"
+            className={interview?.status !== 'in_progress' ? 'opacity-50' : ''}
+          >
+            Question {interview?.status === 'in_progress' ? interview.answerCount + 1 : '?'} of{' '}
+            {interview?.questionsCount}
+          </Badge>
+        </nav>
+      </div>
+
+      {/* Main content */}
+      <main className="max-w-4xl mx-auto flex flex-col min-h-[calc(100dvh-100px)]">
+        <div className="grow flex flex-col items-center justify-center gap-3">
+          <div className="top-section w-full min-h-100 grid grid-cols-1 md:grid-cols-2 border border-border divide-x">
+            <AiMicCard voiceStatus={voiceStatus} />
+            <UserProfileCard voiceStatus={voiceStatus} />
+          </div>
+
+          <div className="cta flex items-center justify-center gap-2 h-fit py-5">
+            {interview?.status === 'scheduled' && (
+              <Button
+                onClick={() => startInterviewMutation.mutate()}
+                disabled={startInterviewMutation.isPending}
+              >
+                {startInterviewMutation.isPending ? (
+                  <Loader className="animate-spin size-4" />
+                ) : (
+                  <Mic className="size-4" />
+                )}
+                Start Interview
+              </Button>
+            )}
+
+            {interview?.status === 'in_progress' && (
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  endInterviewMutation.mutate();
+                  setIsInterviewEndedManually(true);
+                }}
+                disabled={endInterviewMutation.isPending}
+              >
+                {endInterviewMutation.isPending ? (
+                  <Loader className="animate-spin size-4" />
+                ) : (
+                  <Phone className="size-4" />
+                )}
+                End Interview
+              </Button>
+            )}
+
+            {(interview?.status === 'abandoned' || interview?.status === 'completed') && (
+              <Button
+                onClick={() => resumeInterviewMutation.mutate()}
+                disabled={resumeInterviewMutation.isPending}
+              >
+                {resumeInterviewMutation.isPending ? (
+                  <Loader className="animate-spin size-4" />
+                ) : (
+                  <Mic className="size-4" />
+                )}
+                Resume Interview
+              </Button>
+            )}
+
+            {(interview?.status === 'abandoned' || interview?.status === 'completed') && (
+              <Button
+                variant="destructive"
+                onClick={() => retakeInterviewMutation.mutate()}
+                disabled={retakeInterviewMutation.isPending}
+              >
+                {retakeInterviewMutation.isPending ? (
+                  <Loader className="animate-spin size-4" />
+                ) : (
+                  <Loader className="size-4" />
+                )}
+                Retake Interview
+              </Button>
+            )}
+          </div>
+        </div>
+      </main>
+
+      <Modal
+        title="Voice Features Not Supported"
+        subtitle="This browser doesn’t fully support voice input or speech output."
+        isOpen={voiceStatus === 'error'}
+        onClose={() => {}}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            We couldn’t access voice recognition or speech synthesis in this browser. To continue
+            using voice-based interviews, please open this page in a supported browser like{' '}
+            <b>Google Chrome</b> or <b>Microsoft Edge</b>.
+          </p>
+
+          <p className="text-sm text-muted-foreground">
+            Your interview progress is safe. You can resume or retake the interview once you switch
+            browsers.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Button variant="outline" onClick={() => navigate('/dashboard')}>
+              Go to Dashboard
+            </Button>
+
+            <Button disabled>Open in Chrome</Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        title="Interview Error"
+        subtitle={interviewError ?? 'Something went wrong during the interview.'}
+        isOpen={Boolean(interviewError)}
+        onClose={() => {}}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground mb-4">{interviewError}</p>
+          <div>
+            <p className="text-xs text-yellow-600 mb-1">
+              Warning: Retaking will erase current progress.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2  md:gap-4">
+            <Button
+              onClick={() => resumeInterviewMutation.mutate()}
+              disabled={resumeInterviewMutation.isPending}
+            >
+              {resumeInterviewMutation.isPending ? 'Resuming...' : 'Resume Interview'}
+            </Button>
+
+            <Button
+              onClick={() => retakeInterviewMutation.mutate()}
+              disabled={retakeInterviewMutation.isPending}
+              variant="destructive"
+            >
+              {retakeInterviewMutation.isPending ? 'Resetting...' : 'Retake Interview'}
+            </Button>
+          </div>
+          <Button variant="outline" onClick={() => navigate('/dashboard')} className="w-full">
+            <ChevronLeft strokeWidth={2.7} /> Go to Dashboard
+          </Button>
+        </div>
+      </Modal>
+
+      <Modal
+        title="Interview Abandoned"
+        subtitle="You ended this interview before completing all questions."
+        isOpen={isInterviewEndedManually}
+        onClose={() => {}}
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            Your interview was marked as <b>abandoned</b>. You can resume from where you left off or
+            retake the interview from the beginning.
+          </p>
+
+          <p className="text-sm text-muted-foreground">
+            <b>Note:</b> Retaking the interview will permanently remove all your previous answers
+            for this session.
+          </p>
+
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2  md:gap-4">
+            <Button
+              onClick={() => resumeInterviewMutation.mutate()}
+              disabled={resumeInterviewMutation.isPending}
+            >
+              {resumeInterviewMutation.isPending ? 'Resuming...' : 'Resume Interview'}
+            </Button>
+
+            <Button
+              onClick={() => retakeInterviewMutation.mutate()}
+              disabled={retakeInterviewMutation.isPending}
+              variant="destructive"
+            >
+              {retakeInterviewMutation.isPending ? 'Resetting...' : 'Retake Interview'}
+            </Button>
+          </div>
+          <Button variant="outline" onClick={() => navigate('/dashboard')} className="w-full">
+            <ChevronLeft strokeWidth={2.7} /> Go to Dashboard
+          </Button>
+        </div>
+      </Modal>
+    </div>
+  );
 }
