@@ -4,7 +4,6 @@ export const createInterviewTable = async () => {
   const query = `CREATE TABLE interviews (
    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
    user_id UUID NOT NULL,
-   summary_snapshot TEXT NOT NULL, -- 🔒 frozen at interview creation
 
   role TEXT NOT NULL,
 
@@ -156,14 +155,14 @@ export const changeInterviewStatus = async ({ status, interviewId }) => {
 };
 
 export const scheduleInterview = async (interviewPayload) => {
-  const { userId, summary, role, difficultyLevel } = interviewPayload;
+  const { userId, role, difficultyLevel } = interviewPayload;
   const query = `
     INSERT INTO interviews 
-      (user_id, summary_snapshot, role, difficulty_level)
-    VALUES ($1, $2, $3, $4)
+      (user_id, role, difficulty_level)
+    VALUES ($1, $2, $3)
     RETURNING *;
   `;
-  const values = [userId, summary, role, difficultyLevel];
+  const values = [userId, role, difficultyLevel];
   const { rows } = await pool.query(query, values);
   return rows[0] ?? null;
 };

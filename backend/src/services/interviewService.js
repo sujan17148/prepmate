@@ -4,6 +4,7 @@ import * as questionService from '../services/questionService.js';
 import * as answerModel from '../models/answerModels.js';
 import * as interviewScoreService from '../services/intervewScoreService.js';
 import { BadRequestError, NotFoundError } from '../utility/apiError.js';
+import { ApiError } from '@google/genai';
 
 export const getInterviewDashboard = async (userId) => {
   const payload = {
@@ -49,9 +50,13 @@ export const listInterviews = async (payload) => {
 };
 
 export const scheduleInterview = async (payload) => {
-  const { userId, role, difficultyLevel, resumeFile, resumeId } = payload;
+  const { userId, role, difficultyLevel, resumeFile, resumeId, jobDescription } = payload;
 
   let summary;
+  if (jobDescription) {
+    summary = jobDescription.trim();
+  }
+
   if (resumeFile) {
     const extension = resumeFile.originalname.split('.').pop();
     const uploadedResume = await resumeService.uploadResume({
@@ -61,12 +66,15 @@ export const scheduleInterview = async (payload) => {
       fileSize: resumeFile.size ?? 0,
       fileType: extension,
     });
-    summary = uploadedResume.summary;
+    summary = uploadedResume.summary || uploadedResume.cleaned_text;
   }
 
   if (resumeId) {
-    summary = await resumeService.getResumeSummary(resumeId);
+    const resume = await resumeService.getResumeById(resumeId);
+    summary = resume.summary || resume.cleaned_text;
   }
+
+  if (!summary) throw new ApiError('Unable to determine interview context');
   const interviewPayload = {
     userId,
     role,
@@ -158,4 +166,3 @@ export const deleteInterview = async (interviewId) => {
   const interview = await interviewModel.deleteInterview(interviewId);
   if (!interview) throw new NotFoundError('Interview not found');
 };
-

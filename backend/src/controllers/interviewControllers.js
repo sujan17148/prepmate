@@ -37,13 +37,17 @@ export const getInterviewDashboard = asyncHandler(async (req, res) => {
 
 export const scheduleInterview = asyncHandler(async (req, res) => {
   const resumeFile = req?.files?.[UPLOAD_FIELDS.RESUME]?.[0];
-  const { role, difficultyLevel, resumeId } = req.body;
+  const { role, difficultyLevel, resumeId, jobDescription } = req.body;
   const userId = req.user.id;
   if (!userId) throw new UnauthorizedError('Unauthorized request');
   if (!role) throw new BadRequestError('Role is required');
   if (!difficultyLevel)
     throw new BadRequestError('Interview difficulty level needs to be specified');
-  if (!resumeFile && !resumeId) throw new BadRequestError('Resume file or cvId is required');
+  const hasResumeId = Boolean(resumeId);
+  const hasResumeFile = Boolean(resumeFile);
+  const hasJobDescription = Boolean(jobDescription?.trim());
+  if (!hasResumeId && !hasResumeFile && !hasJobDescription)
+    throw new BadRequestError('Provide resume, existing resume, or job description');
 
   const payload = {
     userId,
@@ -51,6 +55,7 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
     difficultyLevel,
     resumeFile,
     resumeId,
+    jobDescription,
   };
   const scheduledInterview = await interviewService.scheduleInterview(payload);
   return res

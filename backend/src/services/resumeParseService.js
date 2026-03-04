@@ -66,6 +66,6 @@ export const summarizeResume = async (cleanedText) => {
 
 export const parseResume = async (filePath) => {
   const rawText = await extractTextFromResume(filePath);
-  const cleaned = cleanRawText(rawText);
-  return await summarizeResume(cleaned);
+  const cleanedText = cleanRawText(rawText);
+  return cleanedText;
 };

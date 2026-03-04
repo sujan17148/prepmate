@@ -3,23 +3,24 @@ import * as resumeModel from '../models/resumeModels.js';
 import { cleanupLocalFile } from '../utility/fileCleanup.js';
 import { BadRequestError, NotFoundError } from '../utility/apiError.js';
 
-import { parseResume } from './resumeParseService.js';
+import { parseResume, summarizeResume } from './resumeParseService.js';
 
 export const getResumes = async (userId) => {
   return await resumeModel.getResumes(userId);
 };
 
-export const getResumeSummary = async (resumeId) => {
-  const resume = await resumeModel.getResumeSummary(resumeId);
-  if (!resume) throw new NotFoundError(`Resume with id ${resumeId} not found`);
-  if (!resume.summary) throw new BadRequestError('Resume summary not available yet');
-  return resume.summary;
+export const getResumeById = async (resumeId) => {
+  const resume = await resumeModel.getResumeById(resumeId);
+  if (!resume) throw new NotFoundError('Resume does not exist');
+  return resume;
 };
+
 
 export const uploadResume = async ({ userId, filePath, originalName, fileSize, fileType }) => {
   try {
+    const cleanedText = await parseResume(filePath);
     const uploadPromise = uploadToCloudinary(filePath, 'prepmate/resume');
-    const resumeSummaryPromise = parseResume(filePath);
+    const resumeSummaryPromise = summarizeResume(cleanedText);
     const [cloudinaryResult, summary] = await Promise.all([uploadPromise, resumeSummaryPromise]);
     const resumeRecord = await resumeModel.saveResume({
       userId,
@@ -28,6 +29,7 @@ export const uploadResume = async ({ userId, filePath, originalName, fileSize, f
       originalName,
       fileSize,
       fileType,
+      cleanedText,
       summary,
     });
     return resumeRecord;

@@ -22,23 +22,56 @@ export const changeQuestionStatus = async ({ interviewId, status = null }) => {
   return updated;
 };
 
-export const generateQuestions = async (payload, maxRetries = 2) => {
+export const generateQuestions = async (payload, maxRetries = 2, noOfQuestions = 15) => {
   const { summary, role, difficultyLevel } = payload;
   const groq = new Groq({ apiKey: config.groqApiKey });
-  const prompt = `Generate EXACTLY 15 verbal interview questions from CV: ${summary}
-Role: ${role} (${difficultyLevel})
+  const prompt = `
+You are generating interview questions for a verbal interview system.
 
-Question mix by role level:
-- Intern: 12 theory, 3 projects (0 exp)
-- Mid: 8 theory, 4 projects, 3 exp  
-- Senior: 5 theory, 5 projects, 5 exp
+CONTEXT (use in priority order):
+1. Resume summary or job description (if provided)
+2. Role
+3. Difficulty level
 
-Order: theory → projects → exp
-Available CV content only - skip unavailable categories
-Skip coding questions that requires writing code
+Role: ${role}
+Difficulty: ${difficultyLevel}
+Context text:
+${summary}
 
-**EXACTLY 15 questions. JSON array ONLY:**
-[{"question":"q1"},{"question":"q2"},...15 total]`;
+QUESTION DISTRIBUTION (by difficulty):
+- Easy: ~80% theory, ~20% project-based, ~0% experience
+- Medium: ~55% theory, ~30% project-based, ~15% experience
+- Hard: ~35% theory, ~35% project-based, ~30% experience
+
+RULES (MANDATORY):
+- Generate EXACTLY 15 questions
+- Questions must be verbal (no coding or writing code)
+- Use ONLY the provided context; do not invent experience
+- Skip categories if context is missing
+- DO NOT explain your reasoning
+- DO NOT include headings, markdown, or commentary
+- DO NOT include any text before or after the JSON
+
+OUTPUT FORMAT (STRICT):
+Return ONLY a valid JSON array.
+Each item must match exactly:
+{"question":"<text>"}
+
+VALID OUTPUT EXAMPLE:
+[
+  {"question":"Question 1"},
+  {"question":"Question 2"}
+]
+
+INVALID OUTPUT (DO NOT DO THIS):
+- Explanations
+- Bullet points
+- Headings like "Theory"
+- Markdown
+- Any text outside JSON
+
+If you cannot comply, return an empty JSON array: []
+`;
   for (let attempts = 0; attempts < maxRetries; attempts++) {
     try {
       const response = await groq.chat.completions.create({
