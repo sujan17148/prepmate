@@ -87,6 +87,7 @@ export default function InterviewFeedback() {
     return (
       <FailedState
         message="We couldn’t generate your interview feedback this time."
+        isLoading={feedbackQuery.isLoading || feedbackQuery.isFetching}
         refetch={feedbackQuery.refetch}
       />
     );

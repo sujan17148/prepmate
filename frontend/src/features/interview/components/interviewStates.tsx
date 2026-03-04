@@ -19,10 +19,11 @@ export const CenteredLoader = ({ title, subtitle }: CenteredLoaderProps) => (
 
 interface FailedStateProps {
   message: string;
+  isLoading?: boolean;
   refetch?: () => void;
 }
 
-export const FailedState = ({ message, refetch }: FailedStateProps) => {
+export const FailedState = ({ message, refetch, isLoading = false }: FailedStateProps) => {
   const navigate = useNavigate();
 
   return (
@@ -34,7 +35,11 @@ export const FailedState = ({ message, refetch }: FailedStateProps) => {
           Go to Dashboard
         </Button>
 
-        {refetch && <Button onClick={refetch}>Retry</Button>}
+        {refetch && (
+          <Button onClick={refetch} disabled={isLoading}>
+            {isLoading ? 'Retrying...' : 'Retry'}
+          </Button>
+        )}
       </div>
     </div>
   );

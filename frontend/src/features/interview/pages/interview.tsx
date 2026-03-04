@@ -305,6 +305,7 @@ export default function Interview() {
     return (
       <FailedState
         message="We couldn’t generate interview questions this time."
+        isLoading={interviewDataQuery.isLoading || interviewDataQuery.isFetching}
         refetch={interviewDataQuery.refetch}
       />
     );

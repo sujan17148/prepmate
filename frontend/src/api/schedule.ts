@@ -1,12 +1,13 @@
 import { apiClient } from '@/services/apiClient';
 import { type ApiResponse, mapApiResponse } from '@/types/apiMapper';
 
-export interface ScheduleInterviewPayload {
-  role: string;
-  difficulty: string;
-  resumeId?: string;
-  resume?: File;
-}
+  export interface ScheduleInterviewPayload {
+    role: string;
+    difficulty: string;
+    resumeId?: string;
+    resume?: File;
+    jobDescription?: string;
+  }
 
 export interface ResumeData {
   id: string;
@@ -74,6 +75,9 @@ export const scheduleInterview = async (
 
   if (payload.resume) {
     formData.append('resume', payload.resume);
+  }
+  if (payload.jobDescription) {
+    formData.append('jobDescription', payload.jobDescription);
   }
   const { data } = await apiClient.post<ApiResponse<RawInterviewSchedule>>(
     `interview/schedule`,
