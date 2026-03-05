@@ -14,4 +14,6 @@ router.post(
   resumeControllers.saveResume,
 );
 
+router.post(`/analysis`,verifyJwt,upload.single(UPLOAD_FIELDS.RESUME),resumeControllers.analyseResumeSkillGap)
+
 export default router;
