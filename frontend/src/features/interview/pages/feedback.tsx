@@ -7,12 +7,13 @@ import {
   FailedState,
 } from '@/features/interview/components/interviewStates';
 import { QAAccordion, QASkeleton } from '@/features/interview/components/QAAccordian';
-import { ScoreRing } from '@/features/interview/components/scoreRing';
+import { ScoreRing } from '@/features/components/scoreRing';
 import { APP_QUERY_KEYS } from '@/lib/queryKeys';
 import { formatDate } from '@/utility/formatDate';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle, FileText, Layers, Lightbulb, MessageSquare, Star } from 'lucide-react';
 import { useParams } from 'react-router-dom';
+import { getScoreBadgeClassName } from '@/utility/scoreBadgeClass';
 
 type InterviewNameProps = Pick<Interview, 'role' | 'finishedAt'>;
 
@@ -33,20 +34,6 @@ const getScoreBadgeText = (overallScore: number): string => {
       return 'Excellent Performance';
     default:
       return 'Unknown Performance';
-  }
-};
-const getScoreBadgeClassName = (overallScore: number): string => {
-  switch (true) {
-    case overallScore <= 2.5:
-      return 'bg-red-500 text-white';
-    case overallScore <= 5:
-      return 'bg-yellow-500 text-white';
-    case overallScore <= 7.5:
-      return 'bg-blue-500 text-white';
-    case overallScore <= 10:
-      return 'bg-green-500 text-white';
-    default:
-      return 'bg-gray-500 text-white';
   }
 };
 

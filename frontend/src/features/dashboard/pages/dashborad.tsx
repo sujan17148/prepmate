@@ -51,7 +51,7 @@ const quickActions = [
     label: 'Analyze Resume',
     description: 'Match your resume against a job description',
     icon: Upload,
-    to: '/resume-analyze',
+    to: '/resume/analysis',
     gradient: 'gradient-secondary',
   },
   {

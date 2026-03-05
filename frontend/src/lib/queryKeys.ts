@@ -3,6 +3,7 @@ export const APP_QUERY_KEYS = {
   resume: {
     root: ['app', 'resume'] as const,
     list: ['app', 'resume', 'list'] as const,
+    analysisResult: ['app', 'analysis', 'analysis-result'] as const,
   },
   interview: {
     root: ['app', 'interview'] as const,
@@ -24,3 +25,5 @@ export const APP_QUERY_KEYS = {
     },
   },
 };
+
+export const RESUME_ANALYSIS_STORAGE_KEY = 'analysisResult';

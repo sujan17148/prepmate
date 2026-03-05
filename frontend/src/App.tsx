@@ -13,6 +13,8 @@ import InterviewSchedule from '@/features/interview/pages/schedule';
 import Interview from '@/features/interview/pages/interview';
 import InterviewFeedback from '@/features/interview/pages/feedback';
 import InterviewHistory from '@/features/interview/pages/history';
+import SkillGapAnalysis from '@/features/resume/pages/skillGapAnalysis';
+import ResumeAnalysisResult from '@/features/resume/pages/analysisResult';
 
 function App() {
   const { isLoading } = useAuthContext();
@@ -33,6 +35,8 @@ function App() {
           <Route path="/interview" element={<InterviewHistory />} />
           <Route path="interview/schedule" element={<InterviewSchedule />} />
           <Route path="/interview/:id/feedback" element={<InterviewFeedback />} />
+          <Route path="/resume/analysis" element={<SkillGapAnalysis />} />
+          <Route path="/resume/analysis-result" element={<ResumeAnalysisResult />} />
         </Route>
         <Route path="/interview/:id" element={<Interview />} />
       </Route>

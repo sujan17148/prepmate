@@ -23,6 +23,7 @@ import { queryClient } from '@/services/queryClient';
 import { useNavigate } from 'react-router-dom';
 import Modal from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/textarea';
+import { ResumeCardSkeleton } from '@/features/components/resume-skeleton';
 
 const roles = [
   'Frontend Developer',
@@ -159,7 +160,7 @@ export default function InterviewSchedule() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto py-4 md:py-8 space-y-5">
+    <div className="max-w-3xl mx-auto py-4 space-y-4">
       <div>
         <h1 className="text-2xl font-display font-bold">Schedule Interview</h1>
         <p className="text-sm text-muted-foreground">Configure your mock interview session</p>
@@ -168,7 +169,7 @@ export default function InterviewSchedule() {
       <form onSubmit={handleScheduleInterview} className="space-y-5">
         {scheduleFormError && (
           <Alert variant="destructive">
-            <AlertTitle>Unable to load Schedule Interview</AlertTitle>
+            <AlertTitle>Unable to schedule your interview</AlertTitle>
             <AlertDescription>{scheduleFormError}</AlertDescription>
           </Alert>
         )}
@@ -232,11 +233,9 @@ export default function InterviewSchedule() {
         </div>
 
         <div className="rounded-xl border border-border bg-card p-6 shadow-card">
-          <Label className="text-base font-display font-semibold mb-3 block">
-            Interview Context
-          </Label>
+          <Label className="text-base font-display font-semibold  block">Interview Context</Label>
 
-          <p className="text-sm text-muted-foreground mb-4">
+          <p className="text-sm text-muted-foreground mb-2">
             Provide a job description or your resume to tailor the questions
           </p>
 
@@ -338,9 +337,11 @@ export default function InterviewSchedule() {
                   Upload New
                 </TabsTrigger>
               </TabsList>
-
               <TabsContent value="existing">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {resumeLoading &&
+                    Array.from({ length: 4 }).map((_, idx) => <ResumeCardSkeleton key={idx} />)}
+
                   {!resumeLoading &&
                     !resumeError &&
                     resumeData &&
@@ -422,8 +423,12 @@ export default function InterviewSchedule() {
           )}
         </div>
         <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2 pb-8">
-          <Button variant="outline" onClick={() => navigate(-1)}>
-            Cancel
+          <Button
+            variant="outline"
+            type="button"
+            onClick={() => setScheduleFormData(defaultScheduleFormData)}
+          >
+            Reset
           </Button>
           <Button
             type="submit"
@@ -438,7 +443,7 @@ export default function InterviewSchedule() {
             ) : (
               <>
                 <Mic className="h-4 w-4" />
-                Schedule & Start
+                Schedule
               </>
             )}
           </Button>
