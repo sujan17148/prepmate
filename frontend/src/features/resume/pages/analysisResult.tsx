@@ -1,10 +1,4 @@
 import type { ResumeAnalysis } from '@/api/resume';
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from '@/components/ui/accordion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -12,7 +6,7 @@ import { ScoreRing } from '@/features/components/scoreRing';
 import { APP_QUERY_KEYS, RESUME_ANALYSIS_STORAGE_KEY } from '@/lib/queryKeys';
 import { queryClient } from '@/services/queryClient';
 import { getScoreBadgeClassName } from '@/utility/scoreBadgeClass';
-import { BarChart, CheckCircle, Star } from 'lucide-react';
+import { ChevronLeft, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const getScoreBadgeText = (overallMatch: number): string => {
@@ -47,23 +41,8 @@ export default function ResumeAnalysisResult() {
     );
   }
 
-  const scoreArray = [
-    {
-      title: 'Relevance',
-      value: analysis.scores?.atsScore ?? 0,
-      icon: <CheckCircle className="w-5 h-5 text-blue-500" />,
-    },
-    {
-      title: 'Competitiveness',
-      value: analysis.scores?.competitiveScore ?? 0,
-      icon: <BarChart className="w-5 h-5 text-green-500" />,
-    },
-    {
-      title: 'Shortlist Readiness',
-      value: analysis.scores?.shortlistProbablity ?? 0,
-      icon: <Star className="w-5 h-5 text-yellow-500" />,
-    },
-  ];
+  const totalKeywords = analysis.matchingKeywords.length + analysis.missingKeywords.length;
+  const matchingRatio = totalKeywords ? analysis.matchingKeywords.length / totalKeywords : 0;
 
   return (
     <div className="max-w-5xl mx-auto py-5 space-y-5 px-4">
@@ -88,57 +67,55 @@ export default function ResumeAnalysisResult() {
         </Badge>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-        {scoreArray.map((score) => {
-          const percentage = (score.value / 10) * 100;
-          return (
-            <div key={score.title} className="rounded-xl border bg-card p-5 shadow-card space-y-4">
-              <div className="flex items-center gap-2">
-                {score.icon}
-                <span className="text-sm font-medium">{score.title}</span>
-                <span className="ml-auto text-sm font-bold">{score.value}/10</span>
-              </div>
-
-              <div className="w-full bg-muted h-2 rounded-full">
-                <div className="h-2 rounded-full bg-primary" style={{ width: `${percentage}%` }} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
       <div className="keywords-section grid grid-cols-1 md:grid-cols-2 gap-5">
         <div className="bg-card shadow-card border rounded-xl p-4 space-y-2">
           <h3 className="font-semibold text-lg">Matching Keywords</h3>
           <div className="flex flex-wrap gap-2">
-            {analysis.matchingKeywords.map((kw) => (
-              <Badge
-                key={kw.keyword}
-                variant={
-                  kw.strength === 'strong'
-                    ? 'default'
-                    : kw.strength === 'partial'
-                      ? 'secondary'
-                      : 'destructive'
-                }
-              >
-                {kw.keyword}
-              </Badge>
-            ))}
+            {analysis.matchingKeywords.length > 0 ? (
+              analysis.matchingKeywords.map((kw) => (
+                <Badge
+                  key={kw.keyword}
+                  variant={
+                    kw.strength === 'strong'
+                      ? 'default'
+                      : kw.strength === 'partial'
+                        ? 'secondary'
+                        : 'destructive'
+                  }
+                >
+                  {kw.keyword}
+                </Badge>
+              ))
+            ) : (
+              <span className="text-sm text-muted-foreground">
+                {matchingRatio === 0
+                  ? 'No matching keywords found. You may need to update your resume or skills to align better with this job.'
+                  : 'Some skills match, consider updating your resume to highlight them more.'}
+              </span>
+            )}
           </div>
         </div>
 
         <div className="bg-card shadow-card border rounded-xl p-4 space-y-2">
           <h3 className="font-semibold text-lg">Missing Keywords</h3>
+
           <div className="flex flex-wrap gap-2">
-            {analysis.missingKeywords.map((kw) => (
-              <Badge
-                key={kw.keyword}
-                variant={kw.priority === 'required' ? 'destructive' : 'secondary'}
-              >
-                {kw.keyword}
-              </Badge>
-            ))}
+            {analysis.missingKeywords.length > 0 ? (
+              analysis.missingKeywords.map((kw) => (
+                <Badge
+                  key={kw.keyword}
+                  variant={kw.priority === 'required' ? 'destructive' : 'secondary'}
+                >
+                  {kw.keyword}
+                </Badge>
+              ))
+            ) : (
+              <span className="text-sm text-muted-foreground">
+                {matchingRatio === 1
+                  ? 'Perfect! You have all the key skills required for this role.'
+                  : 'No missing keywords detected, but double-check the JD in case some skills were implicit.'}
+              </span>
+            )}
           </div>
         </div>
       </div>
@@ -170,27 +147,13 @@ export default function ResumeAnalysisResult() {
           </TabsContent>
         </Tabs>
       </div>
-
-      <div className="bg-card shadow-card border rounded-xl p-3">
-        <h2 className="font-semibold text-lg">Resume Improvements</h2>
-        <p className="text-sm border-b pb-2">See original text and suggested improvements</p>
-        <Accordion type="single" collapsible className="w-full">
-          {analysis.enhancements.map((e, idx) => (
-            <AccordionItem key={idx} value={`enhancement-${idx}`} className="truncate">
-              <AccordionTrigger>
-                {idx + 1}. {e.original.slice(0, 60)}...
-              </AccordionTrigger>
-              <AccordionContent className="space-y-1">
-                <p>
-                  <strong>Original:</strong> {e.original}
-                </p>
-                <p>
-                  <strong>Suggested:</strong> {e.replacement}
-                </p>
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
+      <div className="cta flex justify-end items-center gap-2">
+        <Button variant="outline" onClick={() => navigate('/dashboard')}>
+          <ChevronLeft /> Dashboard{' '}
+        </Button>
+        <Button onClick={() => navigate('/resume/analysis')}>
+          <FileText /> Analyse Another
+        </Button>
       </div>
     </div>
   );

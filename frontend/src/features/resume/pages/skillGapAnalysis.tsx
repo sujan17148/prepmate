@@ -268,16 +268,13 @@ export default function SkillGapAnalysis() {
         title="Analyzing Resume"
         subtitle="Comparing your resume with the job description"
       >
-        <div className="flex flex-col items-center text-center gap-4 py-6">
+        <div className="flex flex-col  gap-4 px-5">
           {analyzeSkillGapMutation.isPending && (
-            <>
-              <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-
-              <p className="text-sm text-muted-foreground max-w-sm">
-                Our AI is analyzing your resume against the job description to identify skill gaps
-                and improvement opportunities.
-              </p>
-            </>
+            <ul className="text-sm text-left text-muted-foreground  list-disc  list-outside space-y-2">
+              <li>Analyzing your resume for key skills and strengths...</li>
+              <li>Identifying gaps compared to the job description...</li>
+              <li>Generating actionable improvement steps...</li>
+            </ul>
           )}
 
           {analyzeSkillGapMutation.isError && (
