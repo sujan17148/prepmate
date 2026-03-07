@@ -134,29 +134,25 @@ export default function HomePage() {
 
       {/* Stats */}
       <section className="border-b border-border bg-card">
-        <div className="container mx-auto px-4 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {stats.map((stat) => (
-              <div key={stat.label} className="flex flex-col items-center text-center">
-                <stat.icon className="h-6 w-6 text-primary mb-2" />
-                <span className="text-3xl font-display font-bold text-foreground">
-                  {stat.value}
-                </span>
-                <span className="text-sm text-muted-foreground">{stat.label}</span>
-              </div>
-            ))}
-          </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 py-10 max-w-7xl mx-auto">
+          {stats.map((stat) => (
+            <div key={stat.label} className="flex flex-col items-center text-center">
+              <stat.icon className="h-6 w-6 text-primary mb-2" />
+              <span className="text-3xl font-display font-bold text-foreground">{stat.value}</span>
+              <span className="text-sm text-muted-foreground">{stat.label}</span>
+            </div>
+          ))}
         </div>
       </section>
 
       {/* Features */}
-      <section id="features" className="py-20">
+      <section id="features" className="py-15">
         <div className="container mx-auto px-4">
           <div className="text-center mb-14">
             <h2 className="text-3xl md:text-4xl font-display font-bold mb-4">
               Everything You Need to Prepare
             </h2>
-            <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+            <p className="text-muted-foreground text-balanced text-lg max-w-2xl mx-auto">
               From resume analysis to live AI interviews, Prepmate has you covered at every step.
             </p>
           </div>

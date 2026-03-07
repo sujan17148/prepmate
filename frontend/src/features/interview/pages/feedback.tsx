@@ -117,7 +117,7 @@ export default function InterviewFeedback() {
   const interviewTitle = constructInterviewName(interview!);
 
   return (
-    <div className="max-w-5xl mx-auto py-5 space-y-6 px-4">
+    <div className="max-w-5xl mx-auto py-5 space-y-6 px-3">
       <section>
         <h1 className="text-2xl font-display font-bold">Interview Feedback</h1>
         <p className="text-muted-foreground mt-1">{interviewTitle}</p>

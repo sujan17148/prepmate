@@ -58,7 +58,7 @@ export default function UserDropDown({ currentUser }: { currentUser: AuthUser })
               </AvatarFallback>
             )}
           </Avatar>
-          <div className="flex flex-col leading-tight">
+          <div className="md:flex flex-col leading-tight hidden">
             <span className="text-sm font-medium capitalize">
               {currentUser.firstName} {currentUser.lastName}
             </span>

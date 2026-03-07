@@ -4,39 +4,46 @@ import { useAuthContext } from '@context/authContext';
 import { Button } from '../ui/button';
 import UserDropDown from '@/components/headers/userDropDown';
 import NavigationMenu from '@/components/headers/navigationMenu';
+import MobileMenu from '@/components/headers/mobileMenu';
 
 export default function PublicNavbar() {
   const { currentUser, isAuthenticated } = useAuthContext();
   const navigate = useNavigate();
   return (
-    <nav className="bg-white/60 dark:bg-black/40 shadow-lg sticky top-0 z-50 h-16 border-b border-border/50 bg-background/80 backdrop-blur-md">
-      <div className="flex item-center justify-between max-w-7xl mx-auto h-full">
-        <div className="flex gap-10 items-center">
+    <nav className="sticky top-0 z-50 h-16 border-b border-border/50 bg-background/80 backdrop-blur-md">
+      <div className="flex items-center justify-between max-w-7xl mx-auto px-3 h-full">
+        {/* left-section */}
+        <div className="flex  gap-10 items-center">
           <Link to="/" className="flex items-center">
-            <span className="text-xl font-display font-bold text-primary">Prepmate</span>
+            <span className="text-2xl font-display font-bold text-primary">Prepmate</span>
           </Link>
           <NavigationMenu className="hidden md:flex" />
         </div>
 
-        <div className="flex items-center gap-3">
+        {/* right-section */}
+        <div className="flex items-center gap-2">
           {!isAuthenticated && (
-            <>
+            <div className="hidden md:flex gap-2">
               <Button variant="ghost" asChild>
                 <Link to="/auth/login">Login</Link>
               </Button>
+
               <Button asChild>
                 <Link to="/auth/register">Create Account</Link>
               </Button>
-            </>
-          )}
-          {isAuthenticated && currentUser && (
-            <div className="flex items-center gap-5">
-              <Button onClick={() => navigate('/interview/schedule')}>
-                <Mic /> Start Interview
-              </Button>
-              <UserDropDown currentUser={currentUser} />
             </div>
           )}
+          {isAuthenticated && currentUser && (
+            <>
+              <Button className="hidden md:flex" onClick={() => navigate('/interview/schedule')}>
+                <Mic />
+                Start Interview
+              </Button>
+
+              <UserDropDown currentUser={currentUser} />
+            </>
+          )}
+          <MobileMenu />
         </div>
       </div>
     </nav>

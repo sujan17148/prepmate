@@ -3,8 +3,7 @@ import { Button } from '@/components/ui/button';
 import TaskInput from '@/components/ui/taskInput';
 import { useAuthContext } from '@/context/authContext';
 import { useMutation } from '@tanstack/react-query';
-import { Camera, FileText, Lock, Upload, User } from 'lucide-react';
-import { useState } from 'react';
+import { Camera, Lock, User } from 'lucide-react';
 
 type UploadUserProfileContext = {
   previousUser: AuthUser;
@@ -13,10 +12,8 @@ type UploadUserProfileContext = {
 
 export default function Settings() {
   const { currentUser, setCurrentUser } = useAuthContext();
-  const [cvFile, setCvFile] = useState<string | null>(null);
-
   const uploadProfilePictureMutation = useMutation({
-    mutationFn: (file: File) => uploadProfile(file,currentUser?.avatarPublicId || " "),
+    mutationFn: (file: File) => uploadProfile(file, currentUser?.avatarPublicId || ' '),
     onMutate: async (file: File): Promise<UploadUserProfileContext> => {
       if (!currentUser) throw new Error('User not found');
       const previousUser = { ...currentUser }; // snapshot before mutation
@@ -44,12 +41,6 @@ export default function Settings() {
     }
   };
 
-  const handleCvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setCvFile(file.name);
-    }
-  };
   return (
     <div className="max-w-3xl mx-auto space-y-8 py-5 px-3">
       <div>
@@ -74,8 +65,9 @@ export default function Settings() {
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <span className='uppercase'>
-                    {currentUser?.firstName[0]}{currentUser?.lastName[0]}
+                  <span className="uppercase">
+                    {currentUser?.firstName[0]}
+                    {currentUser?.lastName[0]}
                   </span>
                 )}
               </div>
@@ -125,7 +117,7 @@ export default function Settings() {
             <Lock className="h-4 w-4 text-muted-foreground" />
             Change Password
           </h2>
-          <div className="space-y-4 max-w-md">
+          <div className="space-y-4">
             <TaskInput
               label="Password"
               id="currentPassword"
@@ -151,33 +143,6 @@ export default function Settings() {
           >
             Update Password
           </Button>
-        </div>
-      </div>
-
-      {/* Upload CV */}
-      <div>
-        <div className="rounded-xl border border-border bg-card p-6 shadow-card">
-          <h2 className="font-display font-semibold flex items-center gap-2 mb-4">
-            <FileText className="h-4 w-4 text-muted-foreground" />
-            Upload CV / Resume
-          </h2>
-          <label className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-border p-8 cursor-pointer hover:border-primary/50 hover:bg-accent/50 transition-all">
-            <Upload className="h-8 w-8 text-muted-foreground mb-2" />
-            {cvFile ? (
-              <p className="text-sm font-medium text-primary">{cvFile}</p>
-            ) : (
-              <>
-                <p className="text-sm font-medium">Drop your CV here or click to browse</p>
-                <p className="text-xs text-muted-foreground mt-1">PDF, DOC, DOCX. Max 5MB.</p>
-              </>
-            )}
-            <input
-              type="file"
-              accept=".pdf,.doc,.docx"
-              className="hidden"
-              onChange={handleCvUpload}
-            />
-          </label>
         </div>
       </div>
     </div>

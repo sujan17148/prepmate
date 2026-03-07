@@ -314,7 +314,7 @@ export default function Interview() {
     <div className="min-h-screen">
       {/* Header */}
       <div className="border-b border-border bg-card/60 backdrop-blur-md">
-        <nav className="max-w-5xl h-16 mx-auto flex items-center justify-between">
+        <nav className="max-w-5xl px-3 h-16 mx-auto flex items-center justify-between">
           <span className="text-xl font-display font-bold text-primary">Prepmate</span>
           <Badge
             variant="outline"
@@ -327,9 +327,9 @@ export default function Interview() {
       </div>
 
       {/* Main content */}
-      <main className="max-w-4xl mx-auto flex flex-col min-h-[calc(100dvh-100px)]">
+      <main className="max-w-4xl px-3 mx-auto flex flex-col min-h-[calc(100dvh-100px)]">
         <div className="grow flex flex-col items-center justify-center gap-3">
-          <div className="top-section w-full min-h-100 grid grid-cols-1 md:grid-cols-2 border border-border divide-x">
+          <div className="top-section w-full min-h-100 grid grid-cols-1 md:grid-cols-2 border border-border divide-x divide-y">
             <AiMicCard voiceStatus={voiceStatus} />
             <UserProfileCard voiceStatus={voiceStatus} />
           </div>

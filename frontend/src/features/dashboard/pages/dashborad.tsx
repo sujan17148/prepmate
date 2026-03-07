@@ -58,7 +58,7 @@ const quickActions = [
     label: 'Interview History',
     description: 'Resume, retake, or review past interviews',
     icon: History,
-    to: '/interviews',
+    to: '/interview',
     gradient: 'gradient-primary',
   },
   {
@@ -181,7 +181,7 @@ export default function Dashboard() {
       </div>
 
       <Card className="mb-4">
-        <CardHeader className="flex flex-row items-center justify-between">
+        <CardHeader className="flex flex-col gap-2 md:flex-row justify-between">
           <div>
             <CardTitle>Recent Interviews</CardTitle>
             <CardDescription>
@@ -189,11 +189,7 @@ export default function Dashboard() {
             </CardDescription>
           </div>
 
-          <Button
-            variant="outline"
-            onClick={() => navigate('/interview')}
-            className="whitespace-nowrap"
-          >
+          <Button variant="outline" onClick={() => navigate('/interview')}>
             <Eye />
             View All
           </Button>

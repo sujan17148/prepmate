@@ -160,7 +160,7 @@ export default function InterviewSchedule() {
   };
 
   return (
-    <div className="max-w-3xl mx-auto py-4 space-y-4">
+    <div className="max-w-3xl mx-auto py-5 px-3 space-y-4">
       <div>
         <h1 className="text-2xl font-display font-bold">Schedule Interview</h1>
         <p className="text-sm text-muted-foreground">Configure your mock interview session</p>
@@ -240,7 +240,7 @@ export default function InterviewSchedule() {
           </p>
 
           {/* Mode selector */}
-          <div className="grid grid-cols-2 gap-3 mb-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">
             <button
               type="button"
               onClick={() => {
@@ -422,7 +422,7 @@ export default function InterviewSchedule() {
             </Tabs>
           )}
         </div>
-        <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2 pb-8">
+        <div className="flex gap-3 justify-end">
           <Button
             variant="outline"
             type="button"
@@ -430,11 +430,7 @@ export default function InterviewSchedule() {
           >
             Reset
           </Button>
-          <Button
-            type="submit"
-            disabled={resumeLoading || scheduleInterviewMutation.isPending}
-            className="w-full sm:w-auto gradient-primary text-primary-foreground shadow-primary gap-2"
-          >
+          <Button type="submit" disabled={resumeLoading || scheduleInterviewMutation.isPending}>
             {scheduleInterviewMutation.isPending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />

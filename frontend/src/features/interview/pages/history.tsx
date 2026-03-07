@@ -88,7 +88,7 @@ export default function InterviewHistory() {
   });
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5 mt-5">
+    <div className="max-w-5xl py-5 px-3 mx-auto space-y-5 ">
       <div>
         <h1 className="text-3xl font-bold tracking-tight text-gray-900">Interview History</h1>
         <p className="text-muted-foreground mt-1">
