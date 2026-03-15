@@ -101,6 +101,13 @@ export const retakeInterview = asyncHandler(async (req, res) => {
   });
 });
 
+export const pingInterview = asyncHandler(async (req, res) => {
+  const interviewId = req.params.id;
+  if (!interviewId) throw new BadRequestError('Interview id is required');
+  await interviewService.pingInterview(interviewId);
+  return res.status(200).json({ message: 'pinged successfully' });
+});
+
 export const deleteInterview = asyncHandler(async (req, res) => {
   const interviewId = req.params.id;
   if (!interviewId) throw new BadRequestError('Interview id is required');

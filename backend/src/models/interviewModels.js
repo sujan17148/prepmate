@@ -27,6 +27,7 @@ export const createInterviewTable = async () => {
 
   created_at TIMESTAMP DEFAULT NOW(),
   updated_at TIMESTAMP DEFAULT NOW(),
+  last_ping_at TIMESTAMP DEFAULT NOW(),
 
   CONSTRAINT fk_interview_user
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -172,6 +173,20 @@ export const getInterview = async (interviewId) => {
   const values = [interviewId];
   const { rows } = await pool.query(query, values);
   return rows[0] ?? null;
+};
+
+export const pingInterview = async (interviewId) => {
+  const query = `UPDATE interviews SET last_ping_at = NOW() 
+     WHERE id = $1 AND status = 'in_progress'`;
+  await pool.query(query, [interviewId]);
+};
+
+export const abandonStaleInterviews = async () => {
+  const query = `UPDATE interviews
+    SET status = 'abandoned'
+    WHERE status = 'in_progress'
+    AND last_ping_at < NOW() - INTERVAL '30 seconds'`;
+  await pool.query(query);
 };
 
 export const updateStatus = async (interviewId, status, extra = {}) => {

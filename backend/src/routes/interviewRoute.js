@@ -27,6 +27,7 @@ router.patch('/:id/start', verifyJwt, interviewControllers.startInterview);
 router.patch('/:id/end', verifyJwt, interviewControllers.endInterview);
 router.patch('/:id/resume', verifyJwt, interviewControllers.resumeInterview);
 router.patch('/:id/retake', verifyJwt, interviewControllers.retakeInterview);
+router.post('/:id/ping',verifyJwt,interviewControllers.pingInterview)
 
 router.delete('/:id', verifyJwt, interviewControllers.deleteInterview);
 

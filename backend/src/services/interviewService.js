@@ -162,6 +162,14 @@ export const retakeInterview = async (interviewId) => {
   }
 };
 
+export const pingInterview = async (interviewId) => {
+  const interview = await interviewModel.getInterview(interviewId);
+  if (!interview) throw new NotFoundError('Interview not found');
+  if (interview.status !== 'in_progress')
+    throw new BadRequestError(`Can't ping interview that is not in progress`);
+  await interviewModel.pingInterview(interviewId);
+};
+
 export const deleteInterview = async (interviewId) => {
   const interview = await interviewModel.deleteInterview(interviewId);
   if (!interview) throw new NotFoundError('Interview not found');
