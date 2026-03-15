@@ -17,6 +17,7 @@ interface SpeechRecognition extends EventTarget {
   onerror: ((event: SpeechRecognitionErrorEvent) => void) | null;
   start: () => void;
   stop: () => void;
+  abort: () => void;
 }
 
 interface SpeechRecognitionEvent extends Event {
@@ -32,7 +33,8 @@ const SILENCE_TIMER = 2.5 * 1000;
 
 export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
   const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>('idle');
-  const synthRef = useRef<SpeechSynthesis>(window.speechSynthesis);
+  const [initialVoiceError, setInitialVoiceError] = useState<string | null>(null);
+  const synthRef = useRef<SpeechSynthesis | null>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isIntentionalStopRef = useRef(false); //check if user intentionally stopped interview
@@ -44,15 +46,89 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
   }, [onTranscriptReady]);
 
   useEffect(() => {
-    const SpeechRecognitionConstructor = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognitionConstructor) {
-      console.error('Speech recognition not supported');
-      return;
-    }
-    recognitionRef.current = new SpeechRecognitionConstructor();
-    recognitionRef.current.continuous = true;
-    recognitionRef.current.lang = 'en-US';
-    recognitionRef.current.interimResults = false;
+    const initSpeech = async () => {
+      if (!window.isSecureContext) {
+        setInitialVoiceError(
+          'This page requires a secure connection (HTTPS) to use voice features.',
+        );
+        return;
+      }
+
+      if (!('speechSynthesis' in window)) {
+        setInitialVoiceError('Your browser does not support voice features.');
+        return;
+      }
+      synthRef.current = window.speechSynthesis;
+      const voices = window.speechSynthesis.getVoices();
+      if (voices.length === 0) {
+        window.speechSynthesis.onvoiceschanged = () => {
+          if (window.speechSynthesis.getVoices().length === 0) {
+            setInitialVoiceError(
+              'No voices found on your device. Please check your system audio settings.',
+            );
+          }
+        };
+      }
+      const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!Recognition) {
+        setInitialVoiceError('Your browser does not support speech recognition.');
+        return;
+      }
+
+      try {
+        const recognition = new Recognition();
+        recognition.continuous = true;
+        recognition.lang = 'en-US';
+        recognition.interimResults = true;
+
+        recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
+          switch (event.error) {
+            case 'not-allowed':
+            case 'service-not-allowed':
+              setInitialVoiceError(
+                'Microphone access was denied. Please allow microphone access in your browser settings and refresh the page.',
+              );
+              break;
+            case 'network':
+              setVoiceStatus('error'); //network error
+              break;
+            default:
+              break;
+          }
+        };
+
+        if (navigator.permissions?.query) {
+          try {
+            const result = await navigator.permissions.query({
+              name: 'microphone' as PermissionName,
+            });
+            if (result.state === 'denied') {
+              setInitialVoiceError(
+                'Microphone access was denied. Please allow microphone access in your browser settings and refresh the page.',
+              );
+              return;
+            }
+            result.onchange = () => {
+              if (result.state === 'denied')
+                setInitialVoiceError(
+                  'Microphone access was denied. Please allow microphone access in your browser settings and refresh the page.',
+                );
+            };
+          } catch {
+            console.warn('Permission query not supported');
+          }
+        }
+
+        recognitionRef.current = recognition;
+      } catch {
+        setInitialVoiceError('Your browser does not support voice features.');
+      }
+    };
+    initSpeech();
+    return () => {
+      recognitionRef.current?.abort();
+      synthRef.current?.cancel();
+    };
   }, []);
 
   const clearSilenceTimer = useCallback(() => {
@@ -68,7 +144,6 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
       console.error('Speech recognition not supported');
       return;
     }
-
     if (isLockedRef.current) return; // stop user speaking if processing
     isIntentionalStopRef.current = false;
 
@@ -118,6 +193,7 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
 
   const speak = useCallback(
     (text: string) => {
+      if (!synthRef.current) return;
       synthRef.current.cancel();
       isLockedRef.current = false; // unlock for next question
       clearSilenceTimer();
@@ -156,6 +232,7 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
   );
 
   const speakOnly = useCallback((text: string, onEnd?: () => void) => {
+    if (!synthRef.current) return;
     synthRef.current.cancel();
     isLockedRef.current = false;
     const recognition = recognitionRef.current;
@@ -185,7 +262,7 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
 
   const stopSpeaking = useCallback(() => {
     isIntentionalStopRef.current = true;
-    synthRef.current.cancel();
+    synthRef?.current?.cancel();
     setVoiceStatus((prev) => (prev === 'error' ? prev : 'idle'));
   }, []);
 
@@ -197,5 +274,6 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
     stopListening,
     voiceStatus,
     setVoiceStatus,
+    initialVoiceError,
   };
 };

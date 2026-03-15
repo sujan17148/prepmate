@@ -26,12 +26,13 @@ import { queryClient } from '@/services/queryClient';
 import { extractError } from '@/utility/extractError';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ChevronLeft, Loader, Mic, Phone } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 export default function Interview() {
   const { id: interviewId } = useParams();
   const navigate = useNavigate();
+  const [hasAcknowledgedRules, setHasAcknowledgedRules] = useState(false);
 
   const isSavingRef = useRef(false);
   const saveAnswerCallbackRef = useRef<(transcript: string) => void>(() => {});
@@ -55,51 +56,17 @@ export default function Interview() {
   const isInterviewDataLoading = interviewDataQuery.isLoading || interviewDataQuery.isPending;
   const interviewDataError = interviewDataQuery.error;
 
-  const { voiceStatus, setVoiceStatus, speak, speakOnly, stopListening, stopSpeaking } = useVoice(
-    (transcript) => saveAnswerCallbackRef.current(transcript),
-  );
+  const {
+    voiceStatus,
+    setVoiceStatus,
+    speak,
+    speakOnly,
+    stopListening,
+    stopSpeaking,
+    initialVoiceError,
+  } = useVoice((transcript) => saveAnswerCallbackRef.current(transcript));
 
   // ---------------- Mutations ----------------
-  // const saveAnswerMutation = useMutation({
-  //   mutationFn: (payload: UserAnswer) => saveAnswer(payload),
-  //   onMutate: () => setVoiceStatus('processing'),
-  //   onSuccess: (updatedInterview) => {
-  //     setVoiceStatus('idle');
-  //     setInterviewError(null);
-
-  //     queryClient.setQueryData<InterviewQuestionResponse>(
-  //       APP_QUERY_KEYS.interview.listQuestions({ interviewId }),
-  //       (old) =>
-  //         old
-  //           ? {
-  //               ...old,
-  //               interview: {
-  //                 ...old.interview,
-  //                 ...updatedInterview,
-  //               },
-  //             }
-  //           : old,
-  //     );
-
-  //     const nextQuestion = questions?.find(
-  //       (q) => q.questionOrder === updatedInterview.answerCount + 1,
-  //     );
-
-  //     if (!nextQuestion) {
-  //       speakOnly('Thank you, the interview is complete.', () => {
-  //         endInterviewMutation.mutate(interview!.id);
-  //       });
-  //       return;
-  //     }
-
-  //     speak(nextQuestion.questionText);
-  //   },
-  //   onError: (err) => {
-  //     isSavingRef.current = false;
-  //     setVoiceStatus('idle');
-  //     setInterviewError(extractError(err) || 'Something went wrong');
-  //   },
-  // });
 
   const handleMutationError = (err: unknown) => {
     setVoiceStatus('idle');
@@ -206,6 +173,8 @@ export default function Interview() {
     },
     onSuccess: (updatedInterview) => {
       setInterviewError(null);
+      queryClient.invalidateQueries({ queryKey: APP_QUERY_KEYS.interview.dashboard });
+      queryClient.invalidateQueries({ queryKey: APP_QUERY_KEYS.interview.listInterviews({}) });
       queryClient.setQueryData<InterviewQuestionResponse>(
         APP_QUERY_KEYS.interview.listQuestions({ interviewId }),
         (old) =>
@@ -281,16 +250,22 @@ export default function Interview() {
     },
     onError: handleMutationError,
   });
-  // ---------------- Guards for tab leave / refresh ----------------
+
+  // -----------interview gaurd---------------
+
+  const handleAbandon = useCallback(() => {
+    stopListening();
+    stopSpeaking();
+    endInterviewMutation.mutate();
+  }, [stopListening, stopSpeaking, endInterviewMutation]);
+
   useInterviewGuard({
+    interviewId: interview?.id ?? '',
     isActive: interview?.status === 'in_progress',
-    onEnd: () => {
-      stopListening();
-      stopSpeaking();
-      if (interview) endInterviewMutation.mutate();
-    },
-    apiEndpoint: `/api/interviews/${interview?.id}/end`,
+    voiceStatus,
+    onAbandon: handleAbandon,
   });
+
   // ---------------- Render ----------------
   if (isInterviewDataLoading) return <CenteredLoader title="Loading interview..." />;
   if (interviewDataError) return <ErrorState error={interviewDataError} />;
@@ -399,17 +374,88 @@ export default function Interview() {
         </div>
       </main>
 
+      {/* rules modal  */}
+      <Modal
+        title="Before You Begin"
+        subtitle="Please read the interview guidelines"
+        isOpen={!initialVoiceError && interview?.status === 'scheduled' && !hasAcknowledgedRules}
+        onClose={() => setHasAcknowledgedRules(true)}
+      >
+        <div className="space-y-4">
+          <ul className="space-y-3 text-sm text-muted-foreground">
+            <li className="flex gap-2">
+              <span>🎤</span>
+              <span>
+                Speak clearly into your microphone. The system will automatically detect when you
+                finish answering after a brief pause.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <span>🌐</span>
+              <span>
+                For the best experience, use{' '}
+                <strong className="text-foreground">Chrome or Edge</strong>. Other browsers may not
+                fully support voice features.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <span>📡</span>
+              <span>
+                Stay connected. If you go offline or close the tab, your interview will be
+                automatically saved and marked as abandoned.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <span>💤</span>
+              <span>
+                If no activity is detected for a while, the interview will be automatically ended to
+                preserve your progress.
+              </span>
+            </li>
+            <li className="flex gap-2">
+              <span>🔄</span>
+              <span>
+                If something goes wrong, you can always resume or retake from where you left off.
+              </span>
+            </li>
+          </ul>
+          <div className="cta flex items-center justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setHasAcknowledgedRules(true)}
+              disabled={startInterviewMutation.isPending}
+            >
+              Close
+            </Button>
+            <Button
+              onClick={() => {
+                startInterviewMutation.mutate();
+                setHasAcknowledgedRules(true);
+              }}
+              disabled={startInterviewMutation.isPending}
+            >
+              {startInterviewMutation.isPending ? (
+                <Loader className="animate-spin size-4" />
+              ) : (
+                <Mic className="size-4" />
+              )}
+              Start Interview
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* initial error modal  */}
       <Modal
         title="Voice Features Not Supported"
-        subtitle="This browser doesn’t fully support voice input or speech output."
-        isOpen={voiceStatus === 'error'}
+        subtitle={initialVoiceError ?? 'Something went wrong with voice'}
+        isOpen={Boolean(initialVoiceError)}
         onClose={() => {}}
       >
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            We couldn’t access voice recognition or speech synthesis in this browser. To continue
-            using voice-based interviews, please open this page in a supported browser like{' '}
-            <b>Google Chrome</b> or <b>Microsoft Edge</b>.
+            To continue using voice-based interviews, please open this page in a supported browser
+            like <b>Google Chrome</b> or <b>Microsoft Edge</b>.
           </p>
 
           <p className="text-sm text-muted-foreground">
@@ -422,19 +468,22 @@ export default function Interview() {
               Go to Dashboard
             </Button>
 
-            <Button disabled>Open in Chrome</Button>
+            <Button onClick={() => window.location.reload()}>Refresh Page</Button>
           </div>
         </div>
       </Modal>
 
       <Modal
         title="Interview Error"
-        subtitle={interviewError ?? 'Something went wrong during the interview.'}
-        isOpen={Boolean(interviewError)}
+        subtitle={
+          voiceStatus === 'error'
+            ? 'A voice error occurred. This may have happened due to inactivity or a microphone issue. You can try resuming.'
+            : (interviewError ?? 'Something went wrong during the interview.')
+        }
+        isOpen={!initialVoiceError && (Boolean(interviewError) || voiceStatus === 'error')}
         onClose={() => {}}
       >
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground mb-4">{interviewError}</p>
           <div>
             <p className="text-xs text-yellow-600 mb-1">
               Warning: Retaking will erase current progress.

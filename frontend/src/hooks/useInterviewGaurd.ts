@@ -1,58 +1,34 @@
+import { pingInterview } from '@/api/interview';
+import type { VoiceStatus } from '@/hooks/useVoice';
 import { useEffect } from 'react';
-// import { useBlocker } from 'react-router-dom';
-
-interface UseInterviewGuardOptions {
-  isActive: boolean; 
-  onEnd: () => void; 
-  apiEndpoint: string; 
-}
 
 export const useInterviewGuard = ({
+  interviewId,
   isActive,
-  onEnd,
-  apiEndpoint,
-}: UseInterviewGuardOptions) => {
-  // tab close, refresh, browser close
+  voiceStatus,
+  onAbandon,
+}: {
+  interviewId: string;
+  isActive: boolean;
+  voiceStatus: VoiceStatus;
+  onAbandon: () => void;
+}) => {
+  useEffect(() => {
+    if (!isActive || !interviewId) return;
+    const interval = setInterval(() => {
+      pingInterview(interviewId).catch(onAbandon);
+    }, 30000);
+    return () => clearInterval(interval);
+  }, [isActive, interviewId, onAbandon]);
+
   useEffect(() => {
     if (!isActive) return;
+    window.addEventListener('offline', onAbandon);
+    return () => window.removeEventListener('offline', onAbandon);
+  }, [isActive, onAbandon]);
 
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      navigator.sendBeacon(apiEndpoint);
-    };
-
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isActive, apiEndpoint]);
-
-  // tab switch, minimize
   useEffect(() => {
-    if (!isActive) return;
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        navigator.sendBeacon(apiEndpoint);
-      }
-    };
-
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
-  }, [isActive, apiEndpoint]);
-
-  // network down
-  useEffect(() => {
-    if (!isActive) return;
-
-    window.addEventListener('offline', onEnd);
-    return () => window.removeEventListener('offline', onEnd);
-  }, [isActive, onEnd]);
-
-  // // react router navigation away
-  // const blocker = useBlocker(isActive);
-
-  // useEffect(() => {
-  //   if (blocker.state !== 'blocked') return;
-  //   onEnd();
-  //   blocker.proceed();
-  // }, [blocker.state]);
+    if (voiceStatus !== 'error' || !isActive) return;
+    onAbandon();
+  }, [voiceStatus, isActive, onAbandon]);
 };
