@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 import { queryClient } from '@/services/queryClient';
 import { extractError } from '@/utility/extractError';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { FileText, Loader2, Upload } from 'lucide-react';
+import { FileText, Loader, Loader2, Upload } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -270,11 +270,10 @@ export default function SkillGapAnalysis() {
       >
         <div className="flex flex-col  gap-4 px-5">
           {analyzeSkillGapMutation.isPending && (
-            <ul className="text-sm text-left text-muted-foreground  list-disc  list-outside space-y-2">
-              <li>Analyzing your resume for key skills and strengths...</li>
-              <li>Identifying gaps compared to the job description...</li>
-              <li>Generating actionable improvement steps...</li>
-            </ul>
+            <div className="flex flex-col items-center gap-1">
+              <Loader className="size-5 animate-spin" />
+              <p>Analysing your resume...</p>
+            </div>
           )}
 
           {analyzeSkillGapMutation.isError && (
