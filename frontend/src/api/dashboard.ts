@@ -38,11 +38,20 @@ export interface InterviewFilters {
   page?: number;
 }
 
-export const listInterviews = async (
-  filters: InterviewFilters,
-): Promise<PaginatedResponse<Interview>> => {
+export const listInterviews = async ({
+  search,
+  status,
+  difficultyLevel,
+  page,
+}: InterviewFilters): Promise<PaginatedResponse<Interview>> => {
+  const params = {
+    ...(search && { search }),
+    ...(status && { status }),
+    ...(difficultyLevel && { difficultyLevel }),
+    ...(page && { page }),
+  };
   const { data } = await apiClient.get<RawPaginatedResponse<RawInterview>>(`/interview`, {
-    params: filters,
+    params,
   });
 
   const normalized = mapPaginatedResponse(data);

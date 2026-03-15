@@ -76,7 +76,6 @@ export const uploadProfile = async (profile: File, oldProfilePublicId: string) =
   const formdata = new FormData();
   formdata.append('profile', profile);
   formdata.append('oldAvatarPublicId', oldProfilePublicId);
-  console.log(oldProfilePublicId);
   const { data } = await apiClient.put(`/auth/profile`, formdata);
   return data.data;
 };

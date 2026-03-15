@@ -19,8 +19,8 @@ import { TablePagination } from '@/components/ui/table-pagination';
 import { renderEmptyState, renderError, renderLoading } from '@/components/ui/table-states';
 import TaskInput from '@/components/ui/taskInput';
 import { useDebounce } from '@/hooks/useDebounce';
+import { useInvalidateInterviews } from '@/hooks/useInvalidateInterview';
 import { APP_QUERY_KEYS } from '@/lib/queryKeys';
-import { queryClient } from '@/services/queryClient';
 import { formatDate } from '@/utility/formatDate';
 import { padIndex } from '@/utility/padIndex';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -39,6 +39,7 @@ const getInterviewStatusStyle = (status: InterviewStatus): string => {
 
 export default function InterviewHistory() {
   const navigate = useNavigate();
+  const invalidateInterviews = useInvalidateInterviews();
 
   const [search, setSearch] = useState<string>('');
   const [status, setStatus] = useState<InterviewStatus | ''>('');
@@ -78,8 +79,8 @@ export default function InterviewHistory() {
 
   const deleteInterviewMutation = useMutation({
     mutationFn: (interviewId: string) => deleteInterview(interviewId),
+    onSettled: invalidateInterviews,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: APP_QUERY_KEYS.interview.root });
       toast.success(`Deleted Interview successfully`);
     },
     onError: () => {
@@ -181,7 +182,10 @@ export default function InterviewHistory() {
                           });
                         }
 
-                        if (interview.status === 'abandoned') {
+                        if (
+                          interview.status === 'abandoned' ||
+                          interview.status === 'in_progress'
+                        ) {
                           actions.push({
                             key: 'resume-retake',
                             label: 'Resume / Retake',

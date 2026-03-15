@@ -154,3 +154,7 @@ export const retakeInterview = async (interviewId: string): Promise<UpdatedInter
 export const deleteInterview = async (interviewId: string) => {
   await apiClient.delete(`/interview/${interviewId}`);
 };
+
+export const pingInterview = async (interviewId: string) => {
+  await apiClient.post(`/interview/${interviewId}/ping`);
+};

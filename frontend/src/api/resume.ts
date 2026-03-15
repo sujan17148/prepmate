@@ -20,11 +20,6 @@ export interface RawMissingKeyword {
   priority: Priority;
 }
 
-// export interface RawEnhancement {
-//   original: string;
-//   replacement: string;
-// }
-
 export interface RawResumeAnalysis {
   overall_match: number;
   matching_keywords: RawMatchingKeyword[];
@@ -48,11 +43,6 @@ export interface MissingKeyword {
   keyword: string;
   priority: Priority;
 }
-
-// export interface Enhancement {
-//   original: string;
-//   replacement: string;
-// }
 
 export interface ResumeAnalysis {
   overallMatch: number;

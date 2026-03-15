@@ -108,6 +108,8 @@ export default function InterviewSchedule() {
       openScheduleSuccessModal(data.id);
       toast.success('Interview scheduled successfully!');
       queryClient.invalidateQueries({ queryKey: APP_QUERY_KEYS.resume.root });
+      queryClient.invalidateQueries({ queryKey: APP_QUERY_KEYS.interview.dashboard });
+      queryClient.invalidateQueries({ queryKey: APP_QUERY_KEYS.interview.listInterviews({}) });
     },
     onError: (err) => {
       setScheduleFormError(extractError(err));

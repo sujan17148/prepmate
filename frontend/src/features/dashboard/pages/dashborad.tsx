@@ -9,8 +9,8 @@ import { RowActionsMenu, type RowAction } from '@/components/ui/row-action-menu'
 import { renderEmptyState } from '@/components/ui/table-states';
 import { useAuthContext } from '@/context/authContext';
 import { CenteredLoader, ErrorState } from '@/features/interview/components/interviewStates';
+import { useInvalidateInterviews } from '@/hooks/useInvalidateInterview';
 import { APP_QUERY_KEYS } from '@/lib/queryKeys';
-import { queryClient } from '@/services/queryClient';
 import { formatDate } from '@/utility/formatDate';
 import { padIndex } from '@/utility/padIndex';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -73,6 +73,7 @@ const quickActions = [
 export default function Dashboard() {
   const navigate = useNavigate();
   const { currentUser } = useAuthContext();
+  const invalidateInterviews = useInvalidateInterviews();
   const {
     data: dashboardData,
     isLoading: isDashboardDataLoading,
@@ -80,13 +81,19 @@ export default function Dashboard() {
   } = useQuery({
     queryKey: APP_QUERY_KEYS.interview.dashboard,
     queryFn: fetchInterviewDashboard,
+    refetchInterval: (query) => {
+      const hasInProgress = query.state.data?.recentInterviews.some(
+        (i) => i.status === 'in_progress',
+      );
+      return hasInProgress ? 30000 : false;
+    },
     staleTime: 5 * 60 * 1000,
   });
 
   const deleteInterviewMutation = useMutation({
     mutationFn: (interviewId: string) => deleteInterview(interviewId),
+    onSettled: invalidateInterviews,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: APP_QUERY_KEYS.interview.root });
       toast.success(`Deleted Interview successfully`);
     },
     onError: () => {
@@ -94,7 +101,7 @@ export default function Dashboard() {
     },
   });
 
-  if (isDashboardDataLoading) return <CenteredLoader title="Preparing your dashboard..." />;
+  if (isDashboardDataLoading) return <CenteredLoader title="Loading dashboard..." />;
 
   if (dashboardDataError) return <ErrorState error={dashboardDataError} />;
 
@@ -225,7 +232,10 @@ export default function Dashboard() {
                           });
                         }
 
-                        if (interview.status === 'abandoned') {
+                        if (
+                          interview.status === 'abandoned' ||
+                          interview.status === 'in_progress'
+                        ) {
                           actions.push({
                             key: 'resume-retake',
                             label: 'Resume / Retake',
