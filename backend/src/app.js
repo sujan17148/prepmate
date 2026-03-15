@@ -12,6 +12,7 @@ import answerRoutes from './routes/answerRoute.js';
 import { errorHandler } from './utility/errorHandler.js';
 import { config } from './config/config.js';
 import { verifyJwt } from './middlewares/authMiddlewares.js';
+import { startAbandonStaleInterviewsJob } from './services/interviewCronService.js';
 
 const app = express();
 
@@ -39,6 +40,8 @@ app.use(cookieParser());
 app.get('/health', (_, res) => {
   res.json({ status: 'ok' });
 });
+
+startAbandonStaleInterviewsJob();
 
 //apis
 app.use('/api/auth', authRoutes);
