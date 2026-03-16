@@ -1,4 +1,5 @@
 import { pool } from '../database/db.js';
+import { mapInterviewFeedback, mapQA } from '../mappers/interviewScore.mapper.js';
 
 export const createInterviewFeedback = async () => {
   const query = `
@@ -34,10 +35,7 @@ export const buildQAPayload = async (interviewId) => {
     ORDER BY q.question_order;
   `;
   const { rows } = await pool.query(query, [interviewId]);
-  return rows.map((r) => ({
-    question: r.question_text,
-    answer: r.answer_text,
-  }));
+  return rows.map(mapQA);
 };
 
 export const insertInterviewScore = async (interviewId, payload) => {
@@ -77,5 +75,5 @@ export const getInterviewScore = async (interviewId) => {
     LIMIT 1
   `;
   const { rows } = await pool.query(query, [interviewId]);
-  return rows[0] ?? null;
+  return mapInterviewFeedback(rows[0]);
 };

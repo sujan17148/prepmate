@@ -1,6 +1,6 @@
 import express from 'express';
-import * as authControllers from '../controllers/authControllers.js';
-import { verifyJwt } from '../middlewares/authMiddlewares.js';
+import * as authControllers from '../controllers/auth.controllers.js';
+import { verifyJwt } from '../middlewares/auth.middlewares.js';
 import { UPLOAD_FIELDS } from '../multer/constant.js';
 import { upload } from '../multer/multerUpload.js';
 const router = express.Router();

@@ -1,6 +1,6 @@
 import { BadRequestError } from '../utility/apiError.js';
 import { asyncHandler } from '../utility/asyncHandler.js';
-import * as answerService from '../services/answerService.js';
+import * as answerService from '../services/answer.service.js';
 
 export const saveAnswer = asyncHandler(async (req, res) => {
   const userId = req.user.id;

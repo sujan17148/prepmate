@@ -3,7 +3,7 @@ import * as resumeModel from '../models/resumeModels.js';
 import { cleanupLocalFile } from '../utility/fileCleanup.js';
 import { NotFoundError, ApiError } from '../utility/apiError.js';
 import Groq from 'groq-sdk';
-import { parseResume, summarizeResume } from './resumeParseService.js';
+import { parseResume, summarizeResume } from './resumeParse.service.js';
 import { config } from '../config/config.js';
 import {
   calculateOverallMatch,

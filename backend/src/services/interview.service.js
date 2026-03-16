@@ -1,8 +1,8 @@
-import * as resumeService from '../services/resumeService.js';
+import * as resumeService from './resume.service.js';
 import * as interviewModel from '../models/interviewModels.js';
-import * as questionService from '../services/questionService.js';
+import * as questionService from './question.service.js';
 import * as answerModel from '../models/answerModels.js';
-import * as interviewScoreService from '../services/intervewScoreService.js';
+import * as interviewScoreService from './interviewScore.service.js';
 import { BadRequestError, NotFoundError } from '../utility/apiError.js';
 import { ApiError } from '@google/genai';
 

@@ -1,4 +1,5 @@
 import { pool } from '../database/db.js';
+import { mapUser } from '../mappers/user.mapper.js';
 
 export const createUserTable = async () => {
   const query = `
@@ -18,12 +19,11 @@ export const createUserTable = async () => {
   await pool.query(query);
 };
 
-
 export const getUserById = async (id) => {
-  const query = `SELECT id,first_name,last_name,email,role,avatar_url,avatar_public_id FROM users WHERE id=$1`;
+  const query = `SELECT * FROM users WHERE id=$1`;
   const value = [id];
   const { rows } = await pool.query(query, value);
-  return rows[0];
+  return mapUser(rows[0]);
 };
 
 export const getUserByEmail = async (email) => {
@@ -35,10 +35,10 @@ export const getUserByEmail = async (email) => {
 
 export const createUser = async (payload) => {
   const { firstName, lastName, email, password } = payload;
-  const query = `INSERT INTO users (first_name,last_name,email,password) VALUES($1,$2,$3,$4) RETURNING id,first_name,last_name,email,role,avatar_url,avatar_public_id`;
+  const query = `INSERT INTO users (first_name,last_name,email,password) VALUES($1,$2,$3,$4) RETURNING *`;
   const values = [firstName, lastName, email, password];
   const { rows } = await pool.query(query, values);
-  return rows[0];
+  return mapUser(rows[0]);
 };
 
 export const updateUserAvatar = async (payload) => {
@@ -49,9 +49,9 @@ export const updateUserAvatar = async (payload) => {
         avatar_public_id = $2,
         updated_at = NOW()
     WHERE id = $3
-    RETURNING id, avatar_url, avatar_public_id;
+    RETURNING *;
   `;
-   const values = [avatarUrl, publicId, userId];
-const { rows } = await pool.query(query, values);
-return rows[0];
+  const values = [avatarUrl, publicId, userId];
+  const { rows } = await pool.query(query, values);
+  return mapUser(rows[0]);
 };

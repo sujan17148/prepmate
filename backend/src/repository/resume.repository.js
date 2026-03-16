@@ -1,4 +1,5 @@
 import { pool } from '../database/db.js';
+import { mapResume, mapResumeListItem } from '../mappers/resume.mapper.js';
 
 export const createResumeTable = async () => {
   const query = `CREATE TABLE resumes (
@@ -20,13 +21,13 @@ export const createResumeTable = async () => {
 export const listResumes = async (userId) => {
   const query = `SELECT id,user_id,original_name,size,summary FROM resumes WHERE user_id=$1 ORDER BY uploaded_at DESC LIMIT 3`;
   const { rows } = await pool.query(query, [userId]);
-  return rows;
+  return rows.map(mapResumeListItem);
 };
 
 export const getResumeById = async (resumeId) => {
   const query = `SELECT * FROM resumes WHERE id=$1`;
   const { rows } = await pool.query(query, [resumeId]);
-  return rows[0];
+  return rows.map(mapResume);
 };
 
 export const saveResume = async (payload) => {
@@ -44,5 +45,5 @@ export const saveResume = async (payload) => {
     summary,
   ];
   const { rows } = await pool.query(query, values);
-  return rows[0];
+  return mapResume(rows[0]);
 };

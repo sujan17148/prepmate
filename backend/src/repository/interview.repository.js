@@ -1,4 +1,9 @@
 import { pool } from '../database/db.js';
+import {
+  mapInterviewQA,
+  mapInterviews,
+  mapInterviewWithScore,
+} from '../mappers/interview.mapper.js';
 
 export const createInterviewTable = async () => {
   const query = `CREATE TABLE interviews (
@@ -38,7 +43,7 @@ export const createInterviewTable = async () => {
 export const deleteInterview = async (interviewId) => {
   const query = `DELETE FROM interviews WHERE id=$1 RETURNING *`;
   const { rows } = await pool.query(query, [interviewId]);
-  return rows[0];
+  return mapInterviews(rows[0]);
 };
 
 export const getInterviewCount = async (payload) => {
@@ -110,7 +115,6 @@ export const listInterviews = async (payload) => {
       COALESCE(i.role, '') AS role,
       COALESCE(i.difficulty_level, '') AS difficulty_level,
       COALESCE(i.status, '') AS status,
-      i.status,
       i.question_status,
       i.answer_count,
       i.questions_count,
@@ -126,7 +130,7 @@ export const listInterviews = async (payload) => {
   `;
 
   const { rows } = await pool.query(query, values);
-  return rows;
+  return rows.map(mapInterviewWithScore);
 };
 export const getInterviewSummary = async (userId) => {
   const query = `SELECT status, COUNT(id) FROM interviews WHERE user_id=$1 GROUP BY status`;
@@ -135,24 +139,24 @@ export const getInterviewSummary = async (userId) => {
 };
 
 export const changeQuestionStatus = async ({ status, interviewId }) => {
-  const query = `UPDATE interviews SET question_status=COALESCE($1,question_status), updated_at = NOW() WHERE id=$2 RETURNING id,question_status`;
+  const query = `UPDATE interviews SET question_status=COALESCE($1,question_status), updated_at = NOW() WHERE id=$2 RETURNING *`;
   const values = [status, interviewId];
   const { rows } = await pool.query(query, values);
-  return rows[0] ?? null;
+  return mapInterviews(rows[0]);
 };
 
 export const changeAnswerCount = async ({ status, interviewId }) => {
-  const query = `UPDATE interviews SET  answer_count=COALESCE($1,answer_count), updated_at = NOW() WHERE id=$2 RETURNING id,answer_count`;
+  const query = `UPDATE interviews SET  answer_count=COALESCE($1,answer_count), updated_at = NOW() WHERE id=$2 RETURNING *`;
   const values = [status, interviewId];
   const { rows } = await pool.query(query, values);
-  return rows[0] ?? null;
+  return mapInterviews(rows[0]);
 };
 
 export const changeInterviewStatus = async ({ status, interviewId }) => {
-  const query = `UPDATE interviews SET status=COALESCE($1,status), updated_at = NOW() WHERE id=$2 RETURNING id,status`;
+  const query = `UPDATE interviews SET status=COALESCE($1,status), updated_at = NOW() WHERE id=$2 RETURNING *`;
   const values = [status, interviewId];
   const { rows } = await pool.query(query, values);
-  return rows[0] ?? null;
+  return mapInterviews(rows[0]);
 };
 
 export const scheduleInterview = async (interviewPayload) => {
@@ -165,14 +169,14 @@ export const scheduleInterview = async (interviewPayload) => {
   `;
   const values = [userId, role, difficultyLevel];
   const { rows } = await pool.query(query, values);
-  return rows[0] ?? null;
+  return mapInterviews(rows[0]);
 };
 
 export const getInterview = async (interviewId) => {
   const query = `SELECT * FROM interviews WHERE id=$1 `;
   const values = [interviewId];
   const { rows } = await pool.query(query, values);
-  return rows[0] ?? null;
+  return mapInterviews(rows[0]);
 };
 
 export const pingInterview = async (interviewId) => {
@@ -199,13 +203,13 @@ export const updateStatus = async (interviewId, status, extra = {}) => {
         finished_at = COALESCE($4, finished_at),
         updated_at = NOW()
     WHERE id = $1
-    RETURNING id, status, answer_count;
+    RETURNING *;
   `;
 
   const values = [interviewId, status, startedAt, finishedAt];
 
   const { rows } = await pool.query(query, values);
-  return rows[0];
+  return mapInterviews(rows[0]);
 };
 
 export const resetInterview = async (interviewId) => {
@@ -219,10 +223,10 @@ export const resetInterview = async (interviewId) => {
       finished_at = NULL,
       updated_at = NOW()
     WHERE id = $1 
-    RETURNING id, status, answer_count;
+    RETURNING *;
   `;
   const { rows } = await pool.query(query, [interviewId]);
-  return rows[0];
+  return mapInterviews(rows[0]);
 };
 
 export const incrementAnswerCount = async (interviewId) => {
@@ -230,10 +234,10 @@ export const incrementAnswerCount = async (interviewId) => {
     UPDATE interviews
     SET answer_count = answer_count + 1
     WHERE id = $1
-    RETURNING id, status, answer_count;
+    RETURNING *;
   `;
   const { rows } = await pool.query(query, [interviewId]);
-  return rows[0];
+  return mapInterviews(rows[0]);
 };
 
 export const updateQuestionsCount = async (interviewId, questionCount) => {
@@ -245,7 +249,7 @@ export const updateQuestionsCount = async (interviewId, questionCount) => {
     RETURNING *;
   `;
   const { rows } = await pool.query(query, [interviewId, questionCount]);
-  return rows[0];
+  return mapInterviews(rows[0]);
 };
 
 export const updateScoreStatus = async (interviewId, scoreStatus) => {
@@ -257,14 +261,14 @@ export const updateScoreStatus = async (interviewId, scoreStatus) => {
     RETURNING *;
   `;
   const { rows } = await pool.query(query, [interviewId, scoreStatus]);
-  return rows[0];
+  return mapInterviews(rows[0]);
 };
 
 export const getInterviewQA = async (interviewId) => {
   const query = `
     SELECT 
-      iq.question_text AS question,
-      ia.answer_text AS answer
+      iq.question_text,
+      ia.answer_text
     FROM interview_questions iq
     LEFT JOIN interview_answers ia 
            ON ia.question_id = iq.id AND ia.interview_id = $1
@@ -273,5 +277,5 @@ export const getInterviewQA = async (interviewId) => {
   `;
 
   const { rows } = await pool.query(query, [interviewId]);
-  return rows;
+  return rows.map(mapInterviewQA);
 };

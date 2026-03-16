@@ -1,6 +1,6 @@
 import { BadRequestError, UnauthorizedError } from '../utility/apiError.js';
 import { asyncHandler } from '../utility/asyncHandler.js';
-import * as resumeService from '../services/resumeService.js';
+import * as resumeService from '../services/resume.service.js';
 import * as resumeModels from '../models/resumeModels.js';
 
 const prompt = `Analyze JD and resume. Output ONLY this JSON:

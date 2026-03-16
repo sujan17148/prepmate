@@ -1,6 +1,6 @@
 import { asyncHandler } from '../utility/asyncHandler.js';
 import { BadRequestError, UnauthorizedError } from '../utility/apiError.js';
-import * as authService from '../services/authService.js';
+import * as authService from '../services/auth.service.js';
 
 export const registerUser = asyncHandler(async (req, res) => {
   const { firstName, lastName, email, password } = req.body;

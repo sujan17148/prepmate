@@ -1,4 +1,5 @@
 import { pool } from '../database/db.js';
+import { mapAnswers } from '../mappers/answer.mapper.js';
 
 //scores will be added later to answers
 export const createAnswersTable = async () => {
@@ -40,18 +41,18 @@ export const saveAnswer = async (payload) => {
   const query = `INSERT INTO interview_answers (interview_id,question_id,answer_text) VALUES($1,$2,$3) RETURNING *`;
   const values = [interviewId, questionId, answer];
   const { rows } = await pool.query(query, values);
-  return rows[0] ?? null;
+  return mapAnswers(rows[0]);
 };
 
 export const listAnswers = async (questionId) => {
   const query = `SELECT * FROM interview_answers where question_id=$1`;
   const values = [questionId];
   const { rows } = await pool.query(query, values);
-  return rows[0] ?? null;
+  return mapAnswer(rows[0]);
 };
 
 export const deleteAnswers = async (interviewId) => {
   const query = `DELETE FROM interview_answers WHERE interview_id=$1`;
   const values = [interviewId];
-  return pool.query(query, values);
+  return await pool.query(query, values);
 };
