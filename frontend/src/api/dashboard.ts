@@ -1,4 +1,4 @@
-import { mapInterview, type Interview, type RawInterview } from '@/api/interview';
+import type { Interview } from '@/api/interview';
 import { apiClient } from '@/services/apiClient';
 import {
   mapApiResponse,
@@ -19,16 +19,10 @@ export interface Dashboard {
   stats: Summary;
   recentInterviews: Interview[];
 }
-export interface RawDashboard {
-  stats: Summary;
-  recentInterviews: RawInterview[];
-}
 
 export const fetchInterviewDashboard = async (): Promise<Dashboard> => {
-  const { data } = await apiClient.get<ApiResponse<RawDashboard>>(`/interview/dashboard`);
-  const apiResults = mapApiResponse(data);
-  const recentInterviews = apiResults.recentInterviews.map(mapInterview);
-  return { stats: apiResults.stats, recentInterviews };
+  const { data } = await apiClient.get<ApiResponse<Dashboard>>(`/interview/dashboard`);
+  return mapApiResponse(data);
 };
 
 export interface InterviewFilters {
@@ -50,15 +44,9 @@ export const listInterviews = async ({
     ...(difficultyLevel && { difficultyLevel }),
     ...(page && { page }),
   };
-  const { data } = await apiClient.get<RawPaginatedResponse<RawInterview>>(`/interview`, {
+  const { data } = await apiClient.get<RawPaginatedResponse<Interview>>(`/interview`, {
     params,
   });
 
-  const normalized = mapPaginatedResponse(data);
-  const results = normalized.results.map(mapInterview);
-
-  return {
-    ...normalized,
-    results,
-  };
+  return mapPaginatedResponse(data);
 };

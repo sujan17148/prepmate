@@ -10,24 +10,6 @@ export interface ResumeSkillGapAnalysisPayload {
 type Strength = 'strong' | 'partial' | 'weak';
 type Priority = 'required' | 'preferred';
 
-export interface RawMatchingKeyword {
-  keyword: string;
-  strength: Strength;
-}
-
-export interface RawMissingKeyword {
-  keyword: string;
-  priority: Priority;
-}
-
-export interface RawResumeAnalysis {
-  overall_match: number;
-  matching_keywords: RawMatchingKeyword[];
-  missing_keywords: RawMissingKeyword[];
-  feedback: string[];
-  next_steps: string[];
-}
-
 export interface Scores {
   atsScore: number;
   shortlistProbablity: number;
@@ -52,23 +34,6 @@ export interface ResumeAnalysis {
   nextSteps: string[];
 }
 
-export const mapResumeAnalysis = (raw: RawResumeAnalysis): ResumeAnalysis => ({
-  overallMatch: raw.overall_match,
-
-  matchingKeywords: raw.matching_keywords.map((k) => ({
-    keyword: k.keyword,
-    strength: k.strength,
-  })),
-
-  missingKeywords: raw.missing_keywords.map((k) => ({
-    keyword: k.keyword,
-    priority: k.priority,
-  })),
-  
-  feedback: raw.feedback,
-  nextSteps: raw.next_steps,
-});
-
 export const analyseResumeSkillGap = async (
   payload: ResumeSkillGapAnalysisPayload,
 ): Promise<ResumeAnalysis> => {
@@ -80,15 +45,11 @@ export const analyseResumeSkillGap = async (
   if (payload.resume) {
     formData.append('resume', payload.resume);
   }
-  const { data } = await apiClient.post<ApiResponse<RawResumeAnalysis>>(
-    `resume/analysis`,
-    formData,
-    {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
+  const { data } = await apiClient.post<ApiResponse<ResumeAnalysis>>(`resume/analysis`, formData, {
+    headers: {
+      'Content-Type': 'multipart/form-data',
     },
-  );
+  });
 
-  return mapResumeAnalysis(mapApiResponse(data));
+  return mapApiResponse(data);
 };

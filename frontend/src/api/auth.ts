@@ -17,26 +17,6 @@ export interface AuthUser {
   role: UserRole;
 }
 
-export interface RawAuthUser {
-  id: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  avatar_url: string | null;
-  avatar_public_id: string | null;
-  role: UserRole;
-}
-
-export const mapUser = (raw: RawAuthUser): AuthUser => ({
-  id: raw.id,
-  email: raw.email,
-  firstName: raw.first_name,
-  lastName: raw.last_name,
-  avatarUrl: raw.avatar_url,
-  avatarPublicId: raw.avatar_public_id,
-  role: raw.role,
-});
-
 export interface RegisterUserPayload {
   firstName: string;
   lastName: string;
@@ -50,8 +30,8 @@ export interface LoginCredentials {
 }
 
 export const registerNewUser = async (payload: RegisterUserPayload): Promise<AuthUser> => {
-  const { data } = await apiClient.post<ApiResponse<RawAuthUser>>(`/auth/register`, payload);
-  return mapUser(mapApiResponse(data));
+  const { data } = await apiClient.post<ApiResponse<AuthUser>>(`/auth/register`, payload);
+  return mapApiResponse(data);
 };
 
 export const login = async (payload: LoginCredentials): Promise<AuthToken> => {
@@ -60,8 +40,8 @@ export const login = async (payload: LoginCredentials): Promise<AuthToken> => {
 };
 
 export const fetchCurrentUser = async (): Promise<AuthUser> => {
-  const { data } = await apiClient.get<ApiResponse<RawAuthUser>>(`/auth/me`);
-  return mapUser(mapApiResponse(data));
+  const { data } = await apiClient.get<ApiResponse<AuthUser>>(`/auth/me`);
+  return mapApiResponse(data);
 };
 export const refreshAccessToken = async (): Promise<AuthToken> => {
   const { data } = await apiClient.post<AuthToken>(`/auth/token/refresh`);

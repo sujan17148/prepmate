@@ -1,26 +1,18 @@
 import { apiClient } from '@/services/apiClient';
 import { type ApiResponse, mapApiResponse } from '@/types/apiMapper';
 
-  export interface ScheduleInterviewPayload {
-    role: string;
-    difficulty: string;
-    resumeId?: string;
-    resume?: File;
-    jobDescription?: string;
-  }
+export interface ScheduleInterviewPayload {
+  role: string;
+  difficulty: string;
+  resumeId?: string;
+  resume?: File;
+  jobDescription?: string;
+}
 
 export interface ResumeData {
   id: string;
   userId: string;
   originalName: string;
-  size: number;
-  summary: string;
-}
-
-export interface RawResumeData {
-  id: string;
-  user_id: string;
-  original_name: string;
   size: number;
   summary: string;
 }
@@ -33,34 +25,9 @@ export interface InterviewSchedule {
   difficultyLevel: string;
 }
 
-export interface RawInterviewSchedule {
-  id: string;
-  user_id: string;
-  summary_snapshot: string;
-  role: string;
-  difficulty_level: string;
-}
-
-export const mapResumeData = (raw: RawResumeData): ResumeData => ({
-  id: raw.id,
-  userId: raw.user_id,
-  originalName: raw.original_name,
-  size: raw.size,
-  summary: raw.summary,
-});
-
-export const mapInterviewSchedule = (raw: RawInterviewSchedule): InterviewSchedule => ({
-  id: raw.id,
-  userId: raw.user_id,
-  summarySnapshot: raw.summary_snapshot,
-  role: raw.role,
-  difficultyLevel: raw.difficulty_level,
-});
-
 export const fetchUserResumes = async (): Promise<ResumeData[]> => {
-  const { data } = await apiClient.get<ApiResponse<RawResumeData[]>>(`/resume`);
-  const apiData = mapApiResponse(data);
-  return apiData.map(mapResumeData);
+  const { data } = await apiClient.get<ApiResponse<ResumeData[]>>(`/resume`);
+  return mapApiResponse(data);
 };
 
 export const scheduleInterview = async (
@@ -79,7 +46,7 @@ export const scheduleInterview = async (
   if (payload.jobDescription) {
     formData.append('jobDescription', payload.jobDescription);
   }
-  const { data } = await apiClient.post<ApiResponse<RawInterviewSchedule>>(
+  const { data } = await apiClient.post<ApiResponse<InterviewSchedule>>(
     `interview/schedule`,
     formData,
     {
@@ -88,5 +55,5 @@ export const scheduleInterview = async (
       },
     },
   );
-  return mapInterviewSchedule(mapApiResponse(data));
+  return mapApiResponse(data);
 };
