@@ -10,8 +10,8 @@ export const normalizeResumeSnapshot = (data) => {
   }
 
   const normalized = {
-    primary_role: String(data.primary_role || '').trim(),
-    total_experience_years: Math.max(0, Number(data.total_experience_years) || 0),
+    primaryRole: String(data.primaryRole || '').trim(),
+    totalExperienceYears: Math.max(0, Number(data.totalExperienceYears) || 0),
 
     skills: Array.isArray(data.skills)
       ? data.skills
@@ -96,8 +96,8 @@ Extract a structured resume snapshot.
 Return ONLY valid JSON in this schema:
 
 {
-  "primary_role": "string",
-  "total_experience_years": number,
+  "primaryRole": "string",
+  "totalExperienceYears": number,
   "skills": ["string"],
   "experience": [
     {

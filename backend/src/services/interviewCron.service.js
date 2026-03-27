@@ -1,10 +1,10 @@
 import cron from 'node-cron';
-import * as interviewModel from '../models/interviewModels.js';
+import * as interviewRespository from '../repository/interview.repository.js';
 
 export const startAbandonStaleInterviewsJob = () => {
-  cron.schedule('*/30 * * * * *', async () => {
+  cron.schedule('* * * * *', async () => {
     try {
-      await interviewModel.abandonStaleInterviews();
+      await interviewRespository.abandonStaleInterviews();
     } catch (err) {
       console.error('abandonStaleInterviews job failed:', err);
     }

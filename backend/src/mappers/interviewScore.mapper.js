@@ -1,9 +1,9 @@
 export const mapInterviewFeedback = (raw) => {
-  if (!row) return null;
+  if (!raw) return null;
   return {
     id: raw.id,
     interviewId: raw.interview_id,
-    relevaceScore: raw.relevance_score,
+    relevanceScore: raw.relevance_score,
     clarityScore: raw.clarity_score,
     completenessScore: raw.completeness_score,
     overallScore: raw.overall_score,

@@ -44,7 +44,7 @@ export const insertManyQuestions = async (questions) => {
 };
 
 export const listInterviewQuestions = async (interviewId) => {
-  const query = `SELECT * WHERE interview_id=$1`;
+  const query = `SELECT * FROM interview_questions WHERE interview_id=$1`;
   const values = [interviewId];
   const { rows } = await pool.query(query, values);
   return rows.map(mapInterviewQuestion);

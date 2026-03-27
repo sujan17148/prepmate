@@ -27,7 +27,7 @@ export const listResumes = async (userId) => {
 export const getResumeById = async (resumeId) => {
   const query = `SELECT * FROM resumes WHERE id=$1`;
   const { rows } = await pool.query(query, [resumeId]);
-  return rows.map(mapResume);
+  return mapResume(rows[0]);
 };
 
 export const saveResume = async (payload) => {

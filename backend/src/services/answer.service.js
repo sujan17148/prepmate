@@ -1,14 +1,14 @@
-import * as interviewModel from '../models/interviewModels.js';
-import * as answerModel from '../models/answerModels.js';
+import * as interviewRespository from '../repository/interview.repository.js';
+import * as answerRespsitory from '../repository/answer.repository.js';
 import { ApiError, BadRequestError, ForbiddenError, NotFoundError } from '../utility/apiError.js';
 
 export const saveAnswer = async ({ interviewId, questionId, answer, userId }) => {
-  const interview = await interviewModel.getInterview(interviewId);
+  const interview = await interviewRespository.getInterview(interviewId);
 
   if (!interview) {
     throw new NotFoundError('Interview does not exist');
   }
-  if (interview.user_id !== userId) {
+  if (interview.userId !== userId) {
     throw new ForbiddenError('You are not allowed to answer this interview');
   }
 
@@ -16,7 +16,7 @@ export const saveAnswer = async ({ interviewId, questionId, answer, userId }) =>
     throw new BadRequestError('Interview is not in progress');
   }
 
-  const savedAnswer = await answerModel.saveAnswer({
+  const savedAnswer = await answerRespsitory.saveAnswer({
     interviewId,
     questionId,
     answer,
@@ -26,7 +26,7 @@ export const saveAnswer = async ({ interviewId, questionId, answer, userId }) =>
     throw new ApiError('Failed to save answer');
   }
 
-  const updatedInterview = await interviewModel.incrementAnswerCount(interviewId);
+  const updatedInterview = await interviewRespository.incrementAnswerCount(interviewId);
 
   return { updatedInterview, savedAnswer };
 };

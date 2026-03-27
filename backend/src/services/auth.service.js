@@ -1,6 +1,11 @@
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcrypt';
-import { createUser, getUserByEmail, getUserById, updateUserAvatar } from '../models/userModels.js';
+import {
+  createUser,
+  getUserByEmail,
+  getUserById,
+  updateUserAvatar,
+} from '../repository/user.repository.js';
 import { generateAccessToken, generateRefreshToken } from '../utility/generateTokens.js';
 import { BadRequestError, NotFoundError, UnauthorizedError } from '../utility/apiError.js';
 import { config } from '../config/config.js';

@@ -1,8 +1,9 @@
 import jwt from 'jsonwebtoken';
-import { UnauthorizedError } from '../utility/apiError.js';
-import { getUserById } from "../models/userModels.js";
+import { ForbiddenError, UnauthorizedError } from '../utility/apiError.js';
+import { getUserById } from '../repository/user.repository.js';
 import { asyncHandler } from '../utility/asyncHandler.js';
 import { config } from '../config/config.js';
+
 export const verifyJwt = asyncHandler(async (req, res, next) => {
   try {
     const token = req.cookies?.accessToken || req.header('Authorization')?.split(' ')[1];
@@ -23,10 +24,9 @@ export const authorization =
   (authorizedRoles = []) =>
   (req, res, next) => {
     const userRole = req?.user && req.user?.role;
-    if (!authorizedRoles.includes(userRole)) {
-      return res.status(403).json({
-        message: `Access forbidden. Required roles: ${authorizedRoles.join(', ')}`,
-      });
-    }
+    if (!authorizedRoles.includes(userRole))
+      return next(
+        new ForbiddenError(`Access forbidden. Required roles: ${authorizedRoles.join(', ')}`),
+      );
     next();
   };

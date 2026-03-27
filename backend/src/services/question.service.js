@@ -1,7 +1,7 @@
 import { config } from '../config/config.js';
 import Groq from 'groq-sdk';
-import * as questionModel from '../models/questionModels.js';
-import * as interviewModel from '../models/interviewModels.js';
+import * as questionRespository from '../repository/question.repository.js';
+import * as interviewRespository from '../repository/interview.repository.js';
 import { ApiError } from '../utility/apiError.js';
 
 const getStatusMessage = (status) =>
@@ -12,7 +12,7 @@ const getStatusMessage = (status) =>
   })[status] || 'Unknown status';
 
 export const changeQuestionStatus = async ({ interviewId, status = null }) => {
-  const updated = await interviewModel.changeQuestionStatus({
+  const updated = await interviewRespository.changeQuestionStatus({
     interviewId,
     status,
   });
@@ -109,8 +109,8 @@ export const generateAndSaveQuestions = async (payload) => {
     question: q.question,
     questionOrder: idx + 1,
   }));
-  await questionModel.insertManyQuestions(questionPayloads);
-  await interviewModel.updateQuestionsCount(interviewId, questionPayloads.length);
+  await questionRespository.insertManyQuestions(questionPayloads);
+  await interviewRespository.updateQuestionsCount(interviewId, questionPayloads.length);
 };
 
 export const generateQuestionsInBackground = async ({
@@ -145,28 +145,28 @@ export const generateQuestionsInBackground = async ({
 };
 
 export const getQuestions = async (interviewId) => {
-  const interview = await interviewModel.getInterview(interviewId);
+  const interview = await interviewRespository.getInterview(interviewId);
   if (!interview) throw new BadRequestError('Interview does not exist');
-  if (interview.question_status === 'pending') throw new ApiError('Interview scheduling failed');
+  if (interview.questionStatus === 'pending') throw new ApiError('Interview scheduling failed');
 
-  if (interview.question_status === 'failed') {
+  if (interview.questionStatus === 'failed') {
     generateQuestionsInBackground({
       interviewId: interview.id,
       role: interview.role,
-      summary: interview.summary_snapshot,
-      difficultyLevel: interview.difficulty_level,
+      summary: interview.summary,
+      difficultyLevel: interview.difficultyLevel,
     }).catch((err) => {
       console.log('failed to trigger question regeneration', err);
     });
   }
 
   const questions =
-    interview.question_status === 'ready'
-      ? await questionModel.listInterviewQuestions(interviewId)
+    interview.questionStatus === 'ready'
+      ? await questionRespository.listInterviewQuestions(interviewId)
       : [];
 
   return {
-    message: getStatusMessage(interview.question_status),
+    message: getStatusMessage(interview.questionStatus),
     data: {
       interview,
       questions,

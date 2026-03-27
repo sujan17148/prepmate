@@ -1,7 +1,7 @@
 import * as resumeService from './resume.service.js';
-import * as interviewModel from '../models/interviewModels.js';
+import * as interviewRespository from '../repository/interview.repository.js';
 import * as questionService from './question.service.js';
-import * as answerModel from '../models/answerModels.js';
+import * as answerRespository from '../repository/answer.repository.js';
 import * as interviewScoreService from './interviewScore.service.js';
 import { BadRequestError, NotFoundError } from '../utility/apiError.js';
 import { ApiError } from '@google/genai';
@@ -19,8 +19,8 @@ export const getInterviewDashboard = async (userId) => {
     averageScore: 0,
   };
   const [summary, recentInterviews] = await Promise.all([
-    interviewModel.getInterviewSummary(userId),
-    interviewModel.listInterviews(payload),
+    interviewRespository.getInterviewSummary(userId),
+    interviewRespository.listInterviews(payload),
   ]);
   for (const row of summary) {
     const count = Number(row.count);
@@ -39,9 +39,9 @@ export const listInterviews = async (payload) => {
     hasPrevious: false,
     results: [],
   };
-  const count = await interviewModel.getInterviewCount(payload);
+  const count = await interviewRespository.getInterviewCount(payload);
   response.count = count;
-  const interviews = await interviewModel.listInterviews(payload);
+  const interviews = await interviewRespository.listInterviews(payload);
   response.results = interviews;
 
   response.hasPrevious = page > 1;
@@ -66,12 +66,12 @@ export const scheduleInterview = async (payload) => {
       fileSize: resumeFile.size ?? 0,
       fileType: extension,
     });
-    summary = uploadedResume.summary || uploadedResume.cleaned_text;
+    summary = uploadedResume.summary || uploadedResume.cleanedText;
   }
 
   if (resumeId) {
     const resume = await resumeService.getResumeById(resumeId);
-    summary = resume.summary || resume.cleaned_text;
+    summary = resume.summary || resume.cleanedText;
   }
 
   if (!summary) throw new ApiError('Unable to determine interview context');
@@ -82,7 +82,7 @@ export const scheduleInterview = async (payload) => {
     summary,
   };
 
-  const interview = await interviewModel.scheduleInterview(interviewPayload);
+  const interview = await interviewRespository.scheduleInterview(interviewPayload);
 
   //fire and forget
   questionService.generateQuestionsInBackground({
@@ -95,30 +95,39 @@ export const scheduleInterview = async (payload) => {
   return interview;
 };
 
+export const pingInterview = async (interviewId) => {
+  const interview = await interviewRespository.getInterview(interviewId);
+  if (!interview) throw new NotFoundError('Interview not found');
+  if (interview.status !== 'in_progress')
+    throw new BadRequestError(`Can't ping interview that is not in progress`);
+  await interviewRespository.pingInterview(interviewId);
+};
+
 export const startInterview = async (interviewId) => {
-  const interview = await interviewModel.getInterview(interviewId);
+  const interview = await interviewRespository.getInterview(interviewId);
   if (!interview) throw new NotFoundError('Interview does not exist');
   if (interview.status !== 'scheduled') {
     throw new BadRequestError('Interview already started or finished');
   }
-  const updatedInterview = await interviewModel.updateStatus(interviewId, 'in_progress', {
+
+  const updatedInterview = await interviewRespository.updateStatus(interviewId, 'in_progress', {
     startedAt: new Date(),
   });
+  pingInterview(interviewId);
   return updatedInterview;
 };
 
 export const endInterview = async (interviewId) => {
-  const interview = await interviewModel.getInterview(interviewId);
+  const interview = await interviewRespository.getInterview(interviewId);
   if (!interview) throw new NotFoundError('Interview not found');
 
   if (interview.status !== 'in_progress') {
     throw new BadRequestError('Only in-progress interviews can be ended');
   }
 
-  const newStatus =
-    interview.answer_count === interview.questions_count ? 'completed' : 'abandoned';
+  const newStatus = interview.answerCount === interview.questionCount ? 'completed' : 'abandoned';
 
-  const updatedInterview = await interviewModel.updateStatus(interviewId, newStatus, {
+  const updatedInterview = await interviewRespository.updateStatus(interviewId, newStatus, {
     finishedAt: new Date(),
   });
 
@@ -132,7 +141,7 @@ export const endInterview = async (interviewId) => {
 };
 
 export const resumeInterview = async (interviewId) => {
-  const interview = await interviewModel.getInterview(interviewId);
+  const interview = await interviewRespository.getInterview(interviewId);
   if (!interview) throw new NotFoundError('Interview not found');
 
   if (interview.status === 'completed')
@@ -142,35 +151,29 @@ export const resumeInterview = async (interviewId) => {
     throw new BadRequestError('Interview is already in progress');
 
   if (interview.status === 'scheduled' || interview.status === 'abandoned') {
-    const updatedInterview = await interviewModel.updateStatus(interviewId, 'in_progress', {
+    const updatedInterview = await interviewRespository.updateStatus(interviewId, 'in_progress', {
       startedAt: new Date(),
     });
+    pingInterview(interviewId);
     return updatedInterview;
   }
 };
 
 export const retakeInterview = async (interviewId) => {
-  const interview = await interviewModel.getInterview(interviewId);
+  const interview = await interviewRespository.getInterview(interviewId);
   if (!interview) throw new NotFoundError('Interview not found');
   if (interview.status === 'in_progress')
     throw new BadRequestError('Interview is already in progress');
   if (interview.status === 'scheduled') throw new BadRequestError('Interview has not started yet');
   if (interview.status === 'completed' || interview.status === 'abandoned') {
-    await answerModel.deleteAnswers(interviewId);
-    const updatedInterview = await interviewModel.resetInterview(interviewId);
+    await answerRespository.deleteAnswers(interviewId);
+    const updatedInterview = await interviewRespository.resetInterview(interviewId);
+    pingInterview(interviewId);
     return updatedInterview;
   }
 };
 
-export const pingInterview = async (interviewId) => {
-  const interview = await interviewModel.getInterview(interviewId);
-  if (!interview) throw new NotFoundError('Interview not found');
-  if (interview.status !== 'in_progress')
-    throw new BadRequestError(`Can't ping interview that is not in progress`);
-  await interviewModel.pingInterview(interviewId);
-};
-
 export const deleteInterview = async (interviewId) => {
-  const interview = await interviewModel.deleteInterview(interviewId);
+  const interview = await interviewRespository.deleteInterview(interviewId);
   if (!interview) throw new NotFoundError('Interview not found');
 };

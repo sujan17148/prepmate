@@ -4,15 +4,15 @@ import helmet from 'helmet';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 
-import authRoutes from './routes/authRoute.js';
-import resumeRoutes from './routes/resumeRoute.js';
-import interviewRoutes from './routes/interviewRoute.js';
-import questionRoutes from './routes/questionRoute.js';
-import answerRoutes from './routes/answerRoute.js';
+import authRoutes from './routes/auth.route.js';
+import resumeRoutes from './routes/resume.route.js';
+import interviewRoutes from './routes/interview.route.js';
+import questionRoutes from './routes/question.route.js';
+import answerRoutes from './routes/answer.route.js';
 import { errorHandler } from './utility/errorHandler.js';
 import { config } from './config/config.js';
-import { verifyJwt } from './middlewares/authMiddlewares.js';
-import { startAbandonStaleInterviewsJob } from './services/interviewCronService.js';
+import { verifyJwt } from './middlewares/auth.middlewares.js';
+import { startAbandonStaleInterviewsJob } from './services/interviewCron.service.js';
 
 const app = express();
 

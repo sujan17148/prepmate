@@ -189,7 +189,7 @@ export const abandonStaleInterviews = async () => {
   const query = `UPDATE interviews
     SET status = 'abandoned'
     WHERE status = 'in_progress'
-    AND last_ping_at < NOW() - INTERVAL '30 seconds'`;
+    AND last_ping_at < NOW() - INTERVAL '60 seconds'`;
   await pool.query(query);
 };
 

@@ -1,5 +1,5 @@
 import { uploadToCloudinary } from '../cloudinary/cloudinary.js';
-import * as resumeModel from '../models/resumeModels.js';
+import * as resumeRespository from '../repository/resume.repository.js';
 import { cleanupLocalFile } from '../utility/fileCleanup.js';
 import { NotFoundError, ApiError } from '../utility/apiError.js';
 import Groq from 'groq-sdk';
@@ -14,11 +14,11 @@ import {
 } from '../utility/skills.js';
 
 export const getResumes = async (userId) => {
-  return await resumeModel.getResumes(userId);
+  return await resumeRespository.getResumes(userId);
 };
 
 export const getResumeById = async (resumeId) => {
-  const resume = await resumeModel.getResumeById(resumeId);
+  const resume = await resumeRespository.getResumeById(resumeId);
   if (!resume) throw new NotFoundError('Resume does not exist');
   return resume;
 };
@@ -30,9 +30,9 @@ export const uploadResume = async ({ userId, filePath, originalName, fileSize, f
     const resumeSummaryPromise = summarizeResume(cleanedText);
     const [cloudinaryResult, summary] = await Promise.all([uploadPromise, resumeSummaryPromise]);
 
-    if (summary) throw new ApiError('Resume summary extraction failed');
+    if (!summary) throw new ApiError('Resume summary extraction failed');
 
-    const resumeRecord = await resumeModel.saveResume({
+    const resumeRecord = await resumeRespository.saveResume({
       userId,
       fileUrl: cloudinaryResult.url,
       publicId: cloudinaryResult.publicId,
@@ -54,7 +54,7 @@ const normalizeSkillEnrichment = (data) => {
   }
 
   return {
-    matching_keywords: (data.matching_keywords || [])
+    matchingKeywords: (data.matchingKeywords || [])
       .filter((k) => k?.keyword && ['strong', 'partial', 'weak'].includes(k.strength))
       .slice(0, 10)
       .map((k) => ({
@@ -62,7 +62,7 @@ const normalizeSkillEnrichment = (data) => {
         strength: k.strength,
       })),
 
-    missing_keywords: (data.missing_keywords || [])
+    missingKeywords: (data.missingKeywords || [])
       .filter((k) => k?.keyword && ['required', 'preferred'].includes(k.priority))
       .slice(0, 10)
       .map((k) => ({
@@ -75,7 +75,7 @@ const normalizeSkillEnrichment = (data) => {
       .map((f) => String(f).trim())
       .filter(Boolean),
 
-    next_steps: (data.next_steps || [])
+    nextSteps: (data.nextSteps || [])
       .slice(0, 5)
       .map((s) => String(s).trim())
       .filter(Boolean),
@@ -90,10 +90,10 @@ export const enrichSkillGapAnalysis = async (payload, maxRetries = 1) => {
 You are a Resume Skill Gap Analyzer. Return ONLY valid JSON in this schema:
 
 {
-  "matching_keywords": [{"keyword": "string", "strength": "strong|partial|weak"}],
-  "missing_keywords": [{"keyword": "string", "priority": "required|preferred"}],
+  "matchingKeywords": [{"keyword": "string", "strength": "strong|partial|weak"}],
+  "missingKeywords": [{"keyword": "string", "priority": "required|preferred"}],
   "feedback": ["string"],
-  "next_steps": ["string"]
+  "nextSteps": ["string"]
 }
 
 INPUT:
@@ -105,7 +105,7 @@ INPUT:
 
 RULES:
 1. Only use provided matching and missing keywords. Never invent new skills.
-2. If no matching keywords, assume low JD/resume relevance and return empty matching_keywords array.
+2. If no matching keywords, assume low JD/resume relevance and return empty matchingKeywords array.
 3. Provide 1-3 concise, human-like feedback sentences about top-priority missing keywords.
 4. Provide 1-3 actionable next steps for missing keywords.
 5. Do NOT include enhancements.
@@ -159,7 +159,7 @@ export const analyseResumeSkillGap = async ({
       fileSize: resume.size ?? 0,
       fileType: extension,
     });
-    if (!uploadedResume?.cleaned_text) {
+    if (!uploadedResume?.cleanedText) {
       throw new ApiError('Resume parsing failed - no text extracted');
     }
     resumeSummary = uploadedResume.summary;
@@ -182,18 +182,18 @@ export const analyseResumeSkillGap = async ({
     jobDescription,
     matchingKeywords,
     missingKeywords,
-    totalExperienceYears: resumeSummary.total_experience_years || 0,
-    preferredRole: resumeSummary.primary_role || '',
+    totalExperienceYears: resumeSummary.totalExperienceYears || 0,
+    preferredRole: resumeSummary.primaryRole || null,
   });
 
   if (!analysedSkillGap) {
     throw new ApiError('Skill gap analysis failed - AI processing error');
   }
 
-  const overall_match = calculateOverallMatch(
-    analysedSkillGap.matching_keywords,
-    analysedSkillGap.missing_keywords,
+  const overallMatch = calculateOverallMatch(
+    analysedSkillGap.matchingKeywords,
+    analysedSkillGap.missingKeywords,
   );
 
-  return { ...analysedSkillGap, overall_match };
+  return { ...analysedSkillGap, overallMatch };
 };

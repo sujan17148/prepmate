@@ -4,11 +4,6 @@ import * as authService from '../services/auth.service.js';
 
 export const registerUser = asyncHandler(async (req, res) => {
   const { firstName, lastName, email, password } = req.body;
-  if (!firstName || !lastName || !email || !password)
-    throw new BadRequestError('All fields are required');
-
-  if (password.length < 6) throw new BadRequestError('Password must be at least 6 characters long');
-
   const newUser = await authService.registerUser({
     email,
     firstName,
@@ -20,8 +15,6 @@ export const registerUser = asyncHandler(async (req, res) => {
 
 export const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
-  if (!email || !password) throw new BadRequestError('All fields are required');
-
   const { accessToken, refreshToken } = await authService.login({
     email,
     password,
@@ -76,7 +69,6 @@ export const uploadProfilePicture = asyncHandler(async (req, res) => {
   const userId = req.user.id;
   const oldAvatarPublicId = req.body.oldAvatarPublicId;
   const file = req.file;
-  if (!userId) throw new UnauthorizedError('Unauthorized request');
   if (!file) throw new BadRequestError('No file uploaded');
   const uploaded = await authService.updateAvatar({
     userId,

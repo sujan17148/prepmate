@@ -1,7 +1,7 @@
 import { config } from '../config/config.js';
 import Groq from 'groq-sdk';
-import * as interviewScoreModel from '../models/interviewScoreModels.js';
-import * as interviewModel from '../models/interviewModels.js';
+import * as interviewScoreRepository from '../repository/interviewScore.repository.js';
+import * as interviewRepository from '../repository/interview.repository.js';
 import { ApiError, BadRequestError } from '../utility/apiError.js';
 
 export const getScoreStatusMessage = (status) =>
@@ -13,38 +13,43 @@ export const getScoreStatusMessage = (status) =>
 
 export const generateInterviewScores = async (questionAnswersPayload, maxRetries = 2) => {
   const prompt = `
-   You are an expert interview evaluator.
+You are an expert interview evaluator. Respond with **ONLY** valid JSON. No introductions, no explanations, no markdown, no extra text.
 
-Evaluate the following Q&A from a candidate. Provide a JSON with these fields:
+Evaluate this Q&A and return exactly this JSON structure:
+
 {
   "relevance": 0-10,
-  "clarity": 0-10,
+  "clarity": 0-10, 
   "completeness": 0-10,
   "overall": 0-10,
-  "suggestions": ["..."],
-  "feedback": ["..."]
+  "suggestions": ["actionable suggestion 1", "actionable suggestion 2"],
+  "feedback": ["encouraging feedback 1", "encouraging feedback 2"]
 }
 
-- Make the suggestions actionable, friendly, and easy to follow.
-- Make the feedback encouraging, human-like, and understandable.
-- Avoid generic phrasing; write as if you are talking to the candidate directly.
-- Explain gently where improvement is needed.
-- Each suggestion and feedback item should feel personal and helpful.
+Guidelines (for your evaluation only, don't mention them):
+- relevance: How directly the answer addresses the question (0-10)
+- clarity: How clear and well-structured the response is (0-10)  
+- completeness: How thorough and comprehensive the answer is (0-10)
+- overall: Combined quality score (0-10)
+- suggestions: 2-3 actionable, friendly tips phrased like "Try adding specific examples next time"
+- feedback: 2-3 encouraging comments phrased like "I love your enthusiasm for this topic!"
 
-Q&A:
-${JSON.stringify(questionAnswersPayload)}
-  `;
+Q&A: ${JSON.stringify(questionAnswersPayload)}
+
+Respond with JSON only.
+`;
   const groq = new Groq({ apiKey: config.groqApiKey });
   for (let attempts = 0; attempts < maxRetries; attempts++) {
     try {
       const response = await groq.chat.completions.create({
         model: 'llama-3.1-8b-instant',
         messages: [{ role: 'user', content: prompt }],
-        max_tokens: 300,
+        max_tokens: 500,
         temperature: 0,
       });
 
       let text = response.choices[0].message.content.trim();
+      console.log(text);
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       if (!jsonMatch) throw new Error('No JSON found in AI response');
       text = jsonMatch[0];
@@ -68,65 +73,60 @@ ${JSON.stringify(questionAnswersPayload)}
     }
   }
 
-  console.warn('All retries failed, returning default empty score');
-  return {
-    relevance: 0,
-    clarity: 0,
-    completeness: 0,
-    overall: 0,
-    suggestions: [],
-    feedback: [],
-  };
+  console.warn('All retries failed, returning null');
+  return null;
 };
 
 export const generateAndSaveScores = async (interviewId) => {
-  const questionAnswersPayload = await interviewScoreModel.buildQAPayload(interviewId);
+  const questionAnswersPayload = await interviewScoreRepository.buildQAPayload(interviewId);
   if (!questionAnswersPayload.length) {
     throw new Error('No answers found for interview');
   }
   const generatedScore = await generateInterviewScores(questionAnswersPayload);
-  await interviewScoreModel.insertInterviewScore(interviewId, generatedScore);
+  if (!generatedScore) throw new ApiError('Could not generate interview scores');
+  await interviewScoreRepository.insertInterviewScore(interviewId, generatedScore);
 };
 
 export const generateInterviewScoreInBackground = async (interviewId) => {
   try {
-    await interviewModel.updateScoreStatus(interviewId, 'processing');
+    await interviewRepository.updateScoreStatus(interviewId, 'processing');
     await generateAndSaveScores(interviewId);
-    await interviewModel.updateScoreStatus(interviewId, 'generated');
+    await interviewRepository.updateScoreStatus(interviewId, 'generated');
   } catch (err) {
-    await interviewModel.updateScoreStatus(interviewId, 'failed');
+    await interviewRepository.updateScoreStatus(interviewId, 'failed');
     console.error('Score generation failed:', err);
   }
 };
 
 export const getInterviewScore = async (interviewId) => {
-  const interview = await interviewModel.getInterview(interviewId);
+  const interview = await interviewRepository.getInterview(interviewId);
   if (!interview) throw new BadRequestError('Interview does not exist');
 
   if (interview.status !== 'completed') {
     throw new BadRequestError(`Cannot fetch feedback: interview is ${interview.status}`);
   }
 
-  if (interview.score_status === 'pending') {
+  if (interview.scoreStatus === 'pending') {
     throw new ApiError('Score generation failed unexpectedly');
   }
-  if (interview.score_status === 'failed') {
+  if (interview.scoreStatus === 'failed') {
     generateInterviewScoreInBackground(interviewId).catch((err) => {
       console.log('Failed to trigger score regeneration', err);
     });
   }
   const scores =
-    interview.score_status === 'generated'
-      ? await interviewScoreModel.getInterviewScore(interviewId)
+    interview.scoreStatus === 'generated'
+      ? await interviewScoreRepository.getInterviewScore(interviewId)
       : null;
 
-  const message = getScoreStatusMessage(interview.score_status);
+  const message = getScoreStatusMessage(interview.scoreStatus);
   const filterednterview = {
     role: interview.role,
-    difficulty_level: interview.difficulty_level,
+    difficultyLevel: interview.difficultyLevel,
     status: interview.status,
-    finished_at: interview.finished_at,
-    score_status: interview.score_status,
+    finishedAt: interview.finishedAt,
+    scoreStatus: interview.scoreStatus,
+    questionStatus: interview.questionStatus,
   };
 
   return {

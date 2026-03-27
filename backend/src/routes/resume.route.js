@@ -3,6 +3,8 @@ import { upload } from '../multer/multerUpload.js';
 import { verifyJwt } from '../middlewares/auth.middlewares.js';
 import { UPLOAD_FIELDS } from '../multer/constant.js';
 import * as resumeControllers from '../controllers/resume.controllers.js';
+import { validate } from '../middlewares/validator.middlewares.js';
+import { analyseResumeSkillGapSchema } from '../database/zodSchema/resume.schema.js';
 const router = express.Router();
 
 router.get('/', verifyJwt, resumeControllers.listResumes);
@@ -18,6 +20,7 @@ router.post(
   `/analysis`,
   verifyJwt,
   upload.single(UPLOAD_FIELDS.RESUME),
+  validate(analyseResumeSkillGapSchema),
   resumeControllers.analyseResumeSkillGap,
 );
 
