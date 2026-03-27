@@ -37,6 +37,7 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
   const synthRef = useRef<SpeechSynthesis | null>(null);
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const silenceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isListeningRef = useRef(false);
   const isIntentionalStopRef = useRef(false); //check if user intentionally stopped interview
   const isLockedRef = useRef(false); // locked while processing, prevents double saves
   const onTranscriptReadyRef = useRef(onTranscriptReady);
@@ -145,9 +146,11 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
       return;
     }
     if (isLockedRef.current) return; // stop user speaking if processing
+    if (isListeningRef.current) return;
     isIntentionalStopRef.current = false;
 
     recognition.onstart = () => {
+      isListeningRef.current = true;
       setVoiceStatus('listening');
     };
 
@@ -164,6 +167,7 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
         if (isLockedRef.current) return;
         isLockedRef.current = true; // lock before firing
         isIntentionalStopRef.current = true;
+        isListeningRef.current = false;
         recognition.stop();
         setVoiceStatus('processing');
         onTranscriptReadyRef.current(fullTranscript); // fire once with final answer
@@ -171,6 +175,7 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
     };
 
     recognition.onend = () => {
+      isListeningRef.current = false;
       clearSilenceTimer();
       setVoiceStatus((prev) => {
         if (prev === 'processing' || prev === 'error') return prev;
@@ -200,15 +205,19 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
       const recognition = recognitionRef.current;
       if (recognition) {
         isIntentionalStopRef.current = true;
+        isListeningRef.current = false;
         recognition.stop();
       }
 
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.rate = 0.9;
+      let fired = false;
 
       utterance.onend = () => {
+        if (fired) return;
+        fired = true;
         setVoiceStatus((prev) => {
-          if (prev === 'processing' || prev === 'error') return prev; // dont touch
+          if (prev === 'processing' || prev === 'error') return prev;
           return 'idle';
         });
         setTimeout(() => startListening(), 300);
@@ -238,6 +247,7 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
     const recognition = recognitionRef.current;
     if (recognition) {
       isIntentionalStopRef.current = true;
+      isListeningRef.current = false;
       recognition.stop();
     }
 
@@ -256,6 +266,7 @@ export const useVoice = (onTranscriptReady: (transcript: string) => void) => {
     clearSilenceTimer();
     isIntentionalStopRef.current = true;
     isLockedRef.current = false;
+    isListeningRef.current = false;
     recognitionRef.current?.stop();
     setVoiceStatus((prev) => (prev === 'error' ? prev : 'idle'));
   }, [clearSilenceTimer]);

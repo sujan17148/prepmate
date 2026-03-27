@@ -1,6 +1,6 @@
 import { pingInterview } from '@/api/interview';
 import type { VoiceStatus } from '@/hooks/useVoice';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 
 export const useInterviewGuard = ({
   interviewId,
@@ -13,22 +13,46 @@ export const useInterviewGuard = ({
   voiceStatus: VoiceStatus;
   onAbandon: () => void;
 }) => {
+  const failureCountRef = useRef(0);
+  const onAbandonRef = useRef(onAbandon);
+
+  useEffect(() => {
+    onAbandonRef.current = onAbandon;
+  });
+
   useEffect(() => {
     if (!isActive || !interviewId) return;
-    const interval = setInterval(() => {
-      pingInterview(interviewId).catch(onAbandon);
-    }, 30000);
+
+    const ping = async () => {
+      try {
+        await pingInterview(interviewId);
+        failureCountRef.current = 0;
+      } catch {
+        failureCountRef.current += 1;
+        if (failureCountRef.current >= 2) {
+          onAbandonRef.current();
+        }
+      }
+    };
+
+    ping();
+    const interval = setInterval(ping, 25 * 1000);
     return () => clearInterval(interval);
-  }, [isActive, interviewId, onAbandon]);
+  }, [isActive, interviewId]);
 
   useEffect(() => {
     if (!isActive) return;
-    window.addEventListener('offline', onAbandon);
-    return () => window.removeEventListener('offline', onAbandon);
-  }, [isActive, onAbandon]);
+    const handler = () => onAbandonRef.current();
+    window.addEventListener('offline', handler);
+    return () => window.removeEventListener('offline', handler);
+  }, [isActive]);
 
   useEffect(() => {
     if (voiceStatus !== 'error' || !isActive) return;
-    onAbandon();
-  }, [voiceStatus, isActive, onAbandon]);
+    onAbandonRef.current();
+  }, [voiceStatus, isActive]);
+
+  useEffect(() => {
+    if (isActive) failureCountRef.current = 0;
+  }, [isActive]);
 };

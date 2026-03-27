@@ -20,7 +20,7 @@ export interface Interview {
   status: InterviewStatus;
   questionStatus: QuestionStatus;
   answerCount: number;
-  questionsCount: number;
+  questionCount: number;
   startedAt: string | null;
   finishedAt: string | null;
   overallScore: number | null;

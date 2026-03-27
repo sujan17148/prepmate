@@ -295,8 +295,8 @@ export default function Interview() {
             variant="outline"
             className={interview?.status !== 'in_progress' ? 'opacity-50' : ''}
           >
-            Question {interview?.status === 'in_progress' ? interview.answerCount + 1 : '?'} of{' '}
-            {interview?.questionsCount}
+            Question {interview?.status === 'in_progress' ? interview.answerCount + 1 : '?'} of
+            {interview?.questionCount}
           </Badge>
         </nav>
       </div>
