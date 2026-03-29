@@ -1,7 +1,6 @@
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import TaskInput from '@/components/ui/taskInput';
-import { useAuthContext } from '@/context/authContext';
 import { login, registerNewUser, type RegisterUserPayload } from '@api/auth';
 import { extractError } from '@/utility/extractError';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,6 +9,8 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import * as z from 'zod';
+import { queryClient } from '@/services/queryClient';
+import { APP_QUERY_KEYS } from '@/lib/queryKeys';
 
 interface RegisterUserFormData {
   firstName: string;
@@ -41,7 +42,6 @@ const formSchema = z
   });
 
 export default function Register() {
-  const { setCurrentUser, setAuthTokens } = useAuthContext();
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isConfirmPasswordVisible, setIsConfirmPasswordVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,9 +67,8 @@ export default function Register() {
         password: data.password,
       };
       const newUser = await registerNewUser(registerUserPayload);
-      const token = await login({ email: data.email, password: data.password });
-      setAuthTokens(token);
-      setCurrentUser(newUser);
+      await login({ email: data.email, password: data.password });
+      queryClient.setQueryData(APP_QUERY_KEYS.auth.me, newUser);
       reset();
       navigate('/dashboard');
     } catch (err) {

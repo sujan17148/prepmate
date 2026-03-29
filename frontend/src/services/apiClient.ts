@@ -6,8 +6,8 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios';
 import { jwtDecode } from 'jwt-decode';
-import { queryClient } from './queryClient';
-import { getCurrentAccessToken } from '@api/auth';
+import { getCurrentAccessToken, refreshAccessToken, setCurrentAccessToken } from '@api/auth';
+import { queryClient } from '@/services/queryClient';
 
 export const apiClient = axios.create({
   baseURL: config.apiUrl,
@@ -15,43 +15,57 @@ export const apiClient = axios.create({
 });
 
 type Decoded = { exp?: number };
+const timeBuffer = 60;
 const getNowSeconds = () => Math.floor(Date.now() / 1000);
 
-const isTokenExpired = (token: string | null): boolean => {
+const isTokenExpiring = (token: string | null): boolean => {
   if (!token) return true;
 
   try {
     const decoded = jwtDecode<Decoded>(token);
     if (!decoded.exp) return false;
-    return decoded.exp <= getNowSeconds();
+    return decoded.exp <= getNowSeconds() + timeBuffer;
   } catch {
     return true;
   }
 };
 
+let refreshPromise: Promise<string | null> | null = null;
+
+export const runRefresh = (refreshFn: () => Promise<string | null>) => {
+  if (!refreshPromise) {
+    refreshPromise = refreshFn().finally(() => {
+      refreshPromise = null;
+    });
+  }
+  return refreshPromise;
+};
+
 apiClient.interceptors.request.use(
-  (config: InternalAxiosRequestConfig) => {
-    const token = getCurrentAccessToken();
-    // Only add token if it exists and is not expired
-    if (token && !isTokenExpired(token)) {
+  async (config: InternalAxiosRequestConfig) => {
+    let token = getCurrentAccessToken();
+
+    if (isTokenExpiring(token)) {
+      token = await runRefresh(refreshAccessToken);
+    }
+
+    if (token) {
       const headers = AxiosHeaders.from(config.headers ?? {});
       headers.set('Authorization', `Bearer ${token}`);
       config.headers = headers;
     }
     return config;
   },
-  (error) => {
-    return Promise.reject(error);
-  },
+  (error) => Promise.reject(error),
 );
 
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => response,
   async (error: AxiosError) => {
     if (error.response?.status === 401) {
-      queryClient.removeQueries({ queryKey: ['auth'] });
+      setCurrentAccessToken(null);
+      queryClient.clear();
     }
-
     return Promise.reject(error);
   },
 );

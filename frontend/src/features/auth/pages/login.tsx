@@ -1,14 +1,7 @@
 import { Eye, EyeOff, Loader, Sparkles } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
-import {
-  fetchCurrentUser,
-  login,
-  setCurrentAccessToken,
-  type AuthToken,
-  type LoginCredentials,
-} from '@api/auth';
-import { useAuthContext } from '@/context/authContext';
+import { fetchCurrentUser, login, type LoginCredentials } from '@api/auth';
 import { extractError } from '@/utility/extractError';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -16,6 +9,8 @@ import TaskInput from '@/components/ui/taskInput';
 import * as z from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { queryClient } from '@/services/queryClient';
+import { APP_QUERY_KEYS } from '@/lib/queryKeys';
 
 const formSchema = z.object({
   email: z.string().email('Enter a valid email'),
@@ -33,7 +28,6 @@ const defaultLoginFormData: LoginFormData = {
 };
 
 export default function Login() {
-  const { setAuthTokens, setCurrentUser } = useAuthContext();
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
@@ -52,11 +46,9 @@ export default function Login() {
     setError(null);
     try {
       const loginPayload: LoginCredentials = { email: data.email, password: data.password };
-      const token: AuthToken = await login(loginPayload);
-      setAuthTokens(token);
-      setCurrentAccessToken(token.accessToken);
+      await login(loginPayload);
       const currentUser = await fetchCurrentUser();
-      setCurrentUser(currentUser);
+      queryClient.setQueryData(APP_QUERY_KEYS.auth.me, currentUser);
       reset();
       navigate('/dashboard');
     } catch (err) {

@@ -1,14 +1,11 @@
-import type { AuthToken, AuthUser } from '@api/auth';
-import { createContext, useContext, type Dispatch, type SetStateAction } from 'react';
+import type { AuthUser } from '@api/auth';
+import { createContext, useContext } from 'react';
 
 export type AuthContextValue = {
-  accessToken: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  currentUser: AuthUser | null;
+  currentUser: AuthUser | undefined;
   signOut: () => void;
-  setAuthTokens: (tokens: AuthToken | null) => void;
-  setCurrentUser: Dispatch<SetStateAction<AuthUser | null>>;
 };
 
 export const AuthContext = createContext<AuthContextValue | undefined>(undefined);

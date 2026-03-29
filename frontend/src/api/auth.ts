@@ -1,5 +1,6 @@
 import { mapApiResponse, type ApiResponse } from '@/types/apiMapper';
 import { apiClient } from '../services/apiClient';
+import { publicApiClient } from '@/services/publicApiClient';
 
 export interface AuthToken {
   accessToken: string;
@@ -29,13 +30,22 @@ export interface LoginCredentials {
   password: string;
 }
 
+let currentAccessToken: string | null = null;
+export const getCurrentAccessToken = () => {
+  return currentAccessToken;
+};
+export const setCurrentAccessToken = (token: string | null) => {
+  currentAccessToken = token;
+};
+
 export const registerNewUser = async (payload: RegisterUserPayload): Promise<AuthUser> => {
-  const { data } = await apiClient.post<ApiResponse<AuthUser>>(`/auth/register`, payload);
+  const { data } = await publicApiClient.post<ApiResponse<AuthUser>>(`/auth/register`, payload);
   return mapApiResponse(data);
 };
 
-export const login = async (payload: LoginCredentials): Promise<AuthToken> => {
-  const { data } = await apiClient.post<AuthToken>(`/auth/login`, payload);
+export const login = async (payload: LoginCredentials): Promise<AuthToken | null> => {
+  const { data } = await publicApiClient.post<AuthToken>(`/auth/login`, payload);
+  setCurrentAccessToken(data.accessToken);
   return data;
 };
 
@@ -43,13 +53,21 @@ export const fetchCurrentUser = async (): Promise<AuthUser> => {
   const { data } = await apiClient.get<ApiResponse<AuthUser>>(`/auth/me`);
   return mapApiResponse(data);
 };
-export const refreshAccessToken = async (): Promise<AuthToken> => {
-  const { data } = await apiClient.post<AuthToken>(`/auth/token/refresh`);
-  return data;
+
+export const refreshAccessToken = async (): Promise<string | null> => {
+  try {
+    const { data } = await publicApiClient.post<AuthToken>(`/auth/token/refresh`);
+    const newToken = data.accessToken;
+    setCurrentAccessToken(newToken);
+    return newToken;
+  } catch {
+    setCurrentAccessToken(null);
+    return null;
+  }
 };
 export const logoutUser = async () => {
-  await apiClient.post(`/auth/logout`);
   setCurrentAccessToken(null);
+  publicApiClient.post(`/auth/logout`);
 };
 
 export const uploadProfile = async (profile: File, oldProfilePublicId: string) => {
@@ -58,12 +76,4 @@ export const uploadProfile = async (profile: File, oldProfilePublicId: string) =
   formdata.append('oldAvatarPublicId', oldProfilePublicId);
   const { data } = await apiClient.put(`/auth/profile`, formdata);
   return data.data;
-};
-
-let currentAccessToken: string | null;
-export const getCurrentAccessToken = () => {
-  return currentAccessToken;
-};
-export const setCurrentAccessToken = (token: string | null) => {
-  currentAccessToken = token;
 };

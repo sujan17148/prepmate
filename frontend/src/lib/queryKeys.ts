@@ -1,5 +1,9 @@
 export const APP_QUERY_KEYS = {
   root: ['app'] as const,
+  auth: {
+    root: ['app', 'auth'] as const,
+    me: ['app', 'auth', 'me'] as const,
+  },
   resume: {
     root: ['app', 'resume'] as const,
     list: ['app', 'resume', 'list'] as const,
