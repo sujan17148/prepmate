@@ -2,6 +2,8 @@ import { uploadProfile, type AuthUser } from '@/api/auth';
 import { Button } from '@/components/ui/button';
 import TaskInput from '@/components/ui/taskInput';
 import { useAuthContext } from '@/context/authContext';
+import { APP_QUERY_KEYS } from '@/lib/queryKeys';
+import { queryClient } from '@/services/queryClient';
 import { useMutation } from '@tanstack/react-query';
 import { Camera, Lock, User } from 'lucide-react';
 
@@ -11,23 +13,39 @@ type UploadUserProfileContext = {
 };
 
 export default function Settings() {
-  const { currentUser, setCurrentUser } = useAuthContext();
+  const { currentUser } = useAuthContext();
   const uploadProfilePictureMutation = useMutation({
     mutationFn: (file: File) => uploadProfile(file, currentUser?.avatarPublicId || ' '),
     onMutate: async (file: File): Promise<UploadUserProfileContext> => {
       if (!currentUser) throw new Error('User not found');
-      const previousUser = { ...currentUser }; // snapshot before mutation
+      const previousUser = queryClient.getQueryData<AuthUser>(APP_QUERY_KEYS.auth.me);
+      if (!previousUser) throw new Error('No cached user found');
       const tempUrl = URL.createObjectURL(file);
 
-      // optimistic update
-      setCurrentUser((prev) => (prev ? { ...prev, avatarUrl: tempUrl } : prev));
-
+      queryClient.setQueryData<AuthUser>(APP_QUERY_KEYS.auth.me, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          avatarUrl: tempUrl,
+        };
+      });
       return { previousUser, tempUrl };
     },
-    onError: (_err, _variables, context) => {
+    onError: (_err, _file, context) => {
       if (context?.previousUser) {
-        setCurrentUser(context.previousUser);
+        queryClient.setQueryData(APP_QUERY_KEYS.auth.me, context.previousUser);
       }
+    },
+
+    onSuccess: (data) => {
+      queryClient.setQueryData<AuthUser>(APP_QUERY_KEYS.auth.me, (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          avatarUrl: data.avatarUrl,
+          avatarPublicId: data.avatarPublicId,
+        };
+      });
     },
     onSettled: (_data, _error, _variables, context) => {
       if (context?.tempUrl) URL.revokeObjectURL(context.tempUrl);
