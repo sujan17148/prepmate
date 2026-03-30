@@ -8,6 +8,7 @@ import axios, {
 import { jwtDecode } from 'jwt-decode';
 import { getCurrentAccessToken, refreshAccessToken, setCurrentAccessToken } from '@api/auth';
 import { queryClient } from '@/services/queryClient';
+import { APP_QUERY_KEYS } from '@/lib/queryKeys';
 
 export const apiClient = axios.create({
   baseURL: config.apiUrl,
@@ -64,7 +65,9 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     if (error.response?.status === 401) {
       setCurrentAccessToken(null);
-      queryClient.clear();
+      queryClient.invalidateQueries({
+        queryKey: APP_QUERY_KEYS.auth.root,
+      });
     }
     return Promise.reject(error);
   },

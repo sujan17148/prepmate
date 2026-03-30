@@ -1,6 +1,7 @@
 import { asyncHandler } from '../utility/asyncHandler.js';
 import { BadRequestError, UnauthorizedError } from '../utility/apiError.js';
 import * as authService from '../services/auth.service.js';
+import { config } from '../config/config.js';
 
 export const registerUser = asyncHandler(async (req, res) => {
   const { firstName, lastName, email, password } = req.body;
@@ -22,8 +23,8 @@ export const login = asyncHandler(async (req, res) => {
 
   res.cookie('refreshToken', refreshToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production', // HTTPS only false in production
-    sameSite: 'strict', // CSRF protection
+    secure: config.isProduction, // HTTPS only false in production
+    sameSite: config.isProduction ? 'none' : 'strict', // CSRF protection
     maxAge: 30 * 60 * 60 * 1000,
   });
 
@@ -55,8 +56,8 @@ export const logout = asyncHandler(async (req, res) => {
   if (!refreshToken) throw new UnauthorizedError('Unauthorized request');
   res.clearCookie('refreshToken', {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict',
+    secure: config.isProduction, //HTTPS only in production
+    sameSite: config.isProduction ? 'none' : 'strict', //CSRF protection
   });
   return res.status(200).json({
     message: 'Logged out successfully',

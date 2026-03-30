@@ -11,4 +11,5 @@ export const config = {
   cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET,
   geminiApiKey: process.env.GEMINI_API_KEY,
   groqApiKey: process.env.GROQ_API_KEY,
+  isProduction: process.env.NODE_ENV === 'production',
 };
