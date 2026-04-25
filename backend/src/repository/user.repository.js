@@ -57,6 +57,40 @@ export const updateUserAvatar = async (payload) => {
   return mapUser(rows[0]);
 };
 
+export const updateUserPassword = async (email, hashedPassword) => {
+  const query = `
+    UPDATE users
+    SET password = $1,
+        updated_at = NOW()
+    WHERE email = $2
+    RETURNING *
+  `;
+
+  const values = [hashedPassword, email];
+
+  const { rows } = await pool.query(query, values);
+  return mapUser(rows[0]);
+};
+
+export const updateUserProfile = async ({ userId, firstName, lastName }) => {
+
+  console.log(firstName,lastName)
+
+  const query = `
+    UPDATE users
+    SET first_name = COALESCE($1, first_name),
+        last_name  = COALESCE($2, last_name),
+        updated_at = NOW()
+    WHERE id = $3
+    RETURNING *
+  `;
+
+  const values = [firstName, lastName, userId];
+
+  const { rows } = await pool.query(query, values);
+  return mapUser(rows[0]);
+};
+
 export const fetchLastAnalysis = async (userId) => {
   const query = `SELECT last_analysis FROM users WHERE id = $1`;
   const { rows } = await pool.query(query, [userId]);

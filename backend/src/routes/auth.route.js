@@ -6,6 +6,8 @@ import { upload } from '../multer/multerUpload.js';
 import { validate } from '../middlewares/validator.middlewares.js';
 import {
   createUserSchema,
+  updateUserPasswordSchema,
+  updateUserProfileSchema,
   uplaodUserProfileSchema,
   userLoginSchema,
 } from '../database/zodSchema/user.schema.js';
@@ -22,6 +24,18 @@ router.put(
   upload.single(UPLOAD_FIELDS.PROFILE),
   validate(uplaodUserProfileSchema),
   authControllers.uploadProfilePicture,
+);
+router.patch(
+  '/change-password',
+  verifyJwt,
+  validate(updateUserPasswordSchema),
+  authControllers.updatePassword,
+);
+router.patch(
+  '/change-profile',
+  verifyJwt,
+  validate(updateUserProfileSchema),
+  authControllers.updateProfile,
 );
 
 export default router;

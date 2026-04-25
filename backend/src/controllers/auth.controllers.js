@@ -66,6 +66,33 @@ export const logout = asyncHandler(async (req, res) => {
   });
 });
 
+export const updatePassword = asyncHandler(async (req, res) => {
+  const { oldPassword, newPassword, email } = req.body;
+  const updatedUser = await authService.updatePassword({
+    email,
+    oldPassword,
+    newPassword,
+  });
+  return res.status(200).json({
+    message: 'Password updated successfully',
+    data: updatedUser,
+  });
+});
+
+export const updateProfile = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const { firstName, lastName } = req.body;
+  const updatedUser = await authService.updateProfile({
+    userId,
+    firstName,
+    lastName,
+  });
+  return res.status(200).json({
+    message: 'Profile updated successfully',
+    data: updatedUser,
+  });
+});
+
 export const deleteUser = asyncHandler(async (req, res) => {});
 
 export const uploadProfilePicture = asyncHandler(async (req, res) => {

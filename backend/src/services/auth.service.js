@@ -5,6 +5,8 @@ import {
   getUserByEmail,
   getUserById,
   updateUserAvatar,
+  updateUserPassword,
+  updateUserProfile,
 } from '../repository/user.repository.js';
 import { generateAccessToken, generateRefreshToken } from '../utility/generateTokens.js';
 import { BadRequestError, NotFoundError, UnauthorizedError } from '../utility/apiError.js';
@@ -41,6 +43,24 @@ export const rotateToken = async (token) => {
     role: user.role,
   });
   return accessToken;
+};
+
+export const updateProfile = async ({ userId, firstName, lastName }) => {
+  const updatedUser = await updateUserProfile({
+    userId,
+    firstName,
+    lastName,
+  });
+  return updatedUser;
+};
+
+export const updatePassword = async ({ email, oldPassword, newPassword }) => {
+  const user = await getUserByEmail(email);
+  const isMatch = await bcrypt.compare(oldPassword, user.password);
+  if (!isMatch) throw new UnauthorizedError('Invalid old password');
+  const passwordHash = await bcrypt.hash(newPassword, SALTROUNDS);
+  const updatedUser = await updateUserPassword(email, passwordHash);
+  return updatedUser;
 };
 
 export const updateAvatar = async ({ userId, filePath, oldAvatarPublicId }) => {
