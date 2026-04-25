@@ -63,12 +63,30 @@ apiClient.interceptors.request.use(
 apiClient.interceptors.response.use(
   (response: AxiosResponse) => response,
   async (error: AxiosError) => {
-    if (error.response?.status === 401) {
-      setCurrentAccessToken(null);
-      queryClient.invalidateQueries({
-        queryKey: APP_QUERY_KEYS.auth.root,
-      });
+    const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+
+      try {
+        const newToken = await runRefresh(refreshAccessToken);
+
+        if (newToken) {
+          const headers = AxiosHeaders.from(originalRequest.headers ?? {});
+          headers.set('Authorization', `Bearer ${newToken}`);
+          originalRequest.headers = headers;
+
+          return apiClient(originalRequest);
+        }
+      } catch {
+        //fall through
+      }
     }
+    setCurrentAccessToken(null);
+    queryClient.invalidateQueries({
+      queryKey: APP_QUERY_KEYS.auth.root,
+    });
+
     return Promise.reject(error);
   },
 );
