@@ -26,7 +26,7 @@ export const login = asyncHandler(async (req, res) => {
   res.cookie('refreshToken', refreshToken, {
     httpOnly: true,
     secure: config.isProduction, // HTTPS only false in production
-    sameSite: config.isProduction ? 'none' : 'strict', // CSRF protection
+    sameSite: config.isProduction ? 'lax' : 'strict', // CSRF protection
     maxAge: REFRESH_COOKIE_MS,
   });
 
