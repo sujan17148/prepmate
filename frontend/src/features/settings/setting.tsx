@@ -42,8 +42,8 @@ export default function Settings() {
         if (!old) return old;
         return {
           ...old,
-          avatarUrl: data.avatarUrl,
-          avatarPublicId: data.avatarPublicId,
+          avatarUrl: data.url,
+          avatarPublicId: data.publicId,
         };
       });
     },

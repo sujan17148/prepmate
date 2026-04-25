@@ -53,3 +53,8 @@ export const analyseResumeSkillGap = async (
 
   return mapApiResponse(data);
 };
+
+export const getLastResumeAnalysis = async () => {
+  const { data } = await apiClient.get<ApiResponse<ResumeAnalysis>>(`resume/last-analysis`);
+  return mapApiResponse(data);
+};

@@ -62,10 +62,10 @@ const quickActions = [
     gradient: 'gradient-primary',
   },
   {
-    label: 'Interview Readiness',
-    description: 'Tips, rules, and best practices before you start',
+    label: 'Last Analysis',
+    description: 'View your latest resume evaluation and insights',
     icon: Info,
-    to: '/interview-guide',
+    to: '/resume/analysis-result',
     gradient: 'gradient-secondary',
   },
 ];

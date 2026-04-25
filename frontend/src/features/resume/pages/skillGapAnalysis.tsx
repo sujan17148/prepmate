@@ -8,7 +8,7 @@ import Modal from '@/components/ui/modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { ResumeCardSkeleton } from '@/features/components/resume-skeleton';
-import { APP_QUERY_KEYS, RESUME_ANALYSIS_STORAGE_KEY } from '@/lib/queryKeys';
+import { APP_QUERY_KEYS } from '@/lib/queryKeys';
 import { cn } from '@/lib/utils';
 import { queryClient } from '@/services/queryClient';
 import { extractError } from '@/utility/extractError';
@@ -50,7 +50,6 @@ export default function SkillGapAnalysis() {
     },
     onSuccess: (data) => {
       queryClient.setQueryData(APP_QUERY_KEYS.resume.analysisResult, data);
-      localStorage.setItem(RESUME_ANALYSIS_STORAGE_KEY, JSON.stringify(data));
       navigate('/resume/analysis-result');
     },
     onError: (err) => {

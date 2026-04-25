@@ -1,11 +1,12 @@
-import type { ResumeAnalysis } from '@/api/resume';
+import { getLastResumeAnalysis } from '@/api/resume';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScoreRing } from '@/features/components/scoreRing';
-import { APP_QUERY_KEYS, RESUME_ANALYSIS_STORAGE_KEY } from '@/lib/queryKeys';
-import { queryClient } from '@/services/queryClient';
+import { CenteredLoader, ErrorState } from '@/features/interview/components/interviewStates';
+import { APP_QUERY_KEYS } from '@/lib/queryKeys';
 import { getScoreBadgeClassName } from '@/utility/scoreBadgeClass';
+import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -26,11 +27,19 @@ const getScoreBadgeText = (overallMatch: number): string => {
 
 export default function ResumeAnalysisResult() {
   const navigate = useNavigate();
-  const queryData = queryClient.getQueryData<ResumeAnalysis>(APP_QUERY_KEYS.resume.analysisResult);
 
-  const localData = localStorage.getItem(RESUME_ANALYSIS_STORAGE_KEY);
+  const {
+    data: analysis,
+    isLoading: analysisLoading,
+    error: analysisError,
+  } = useQuery({
+    queryKey: APP_QUERY_KEYS.resume.analysisResult,
+    queryFn: getLastResumeAnalysis,
+    staleTime: 5 * 60 * 1000,
+  });
 
-  const analysis: ResumeAnalysis | null = queryData ?? (localData ? JSON.parse(localData) : null);
+  if (analysisLoading) return <CenteredLoader title="Loading Analysis..." />;
+  if (analysisError) return <ErrorState error={analysisError} />;
 
   if (!analysis) {
     return (
