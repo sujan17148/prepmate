@@ -3,6 +3,8 @@ import { BadRequestError, UnauthorizedError } from '../utility/apiError.js';
 import * as authService from '../services/auth.service.js';
 import { config } from '../config/config.js';
 
+const REFRESH_COOKIE_MS = 30 * 24 * 60 * 60 * 1000;
+
 export const registerUser = asyncHandler(async (req, res) => {
   const { firstName, lastName, email, password } = req.body;
   const newUser = await authService.registerUser({
@@ -25,7 +27,7 @@ export const login = asyncHandler(async (req, res) => {
     httpOnly: true,
     secure: config.isProduction, // HTTPS only false in production
     sameSite: config.isProduction ? 'none' : 'strict', // CSRF protection
-    maxAge: 30 * 60 * 60 * 1000,
+    maxAge: REFRESH_COOKIE_MS,
   });
 
   res.status(200).json({

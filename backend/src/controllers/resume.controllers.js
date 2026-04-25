@@ -2,6 +2,7 @@ import { BadRequestError, UnauthorizedError } from '../utility/apiError.js';
 import { asyncHandler } from '../utility/asyncHandler.js';
 import * as resumeService from '../services/resume.service.js';
 import * as resumeRepository from '../repository/resume.repository.js';
+import * as userRepository from '../repository/user.repository.js';
 
 export const saveResume = asyncHandler(async (req, res) => {
   const file = req.file;
@@ -46,4 +47,12 @@ export const analyseResumeSkillGap = asyncHandler(async (req, res) => {
     message: 'Skill gap analysis completed successfully',
     data: analysisResult,
   });
+});
+
+export const getLastAnalysis = asyncHandler(async (req, res) => {
+  const userId = req.user.id;
+  const lastAnalysis = await userRepository.fetchLastAnalysis(userId);
+  return res
+    .status(200)
+    .json({ message: 'Last analysis fetched successfully', data: lastAnalysis });
 });

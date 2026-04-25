@@ -13,7 +13,8 @@ export const createUserTable = async () => {
       avatar_url VARCHAR(255),
       avatar_public_id VARCHAR(255),
       created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-      updated_at TIMESTAMP NOT NULL DEFAULT NOW()
+      updated_at TIMESTAMP NOT NULL DEFAULT NOW(),
+      last_analysis JSONB
     );
   `;
   await pool.query(query);
@@ -54,4 +55,17 @@ export const updateUserAvatar = async (payload) => {
   const values = [avatarUrl, publicId, userId];
   const { rows } = await pool.query(query, values);
   return mapUser(rows[0]);
+};
+
+export const fetchLastAnalysis = async (userId) => {
+  const query = `SELECT last_analysis FROM users WHERE id = $1`;
+  const { rows } = await pool.query(query, [userId]);
+  return rows[0]?.last_analysis;
+};
+
+export const updateLastAnalysis = async (userId, lastAnalysis) => {
+  const query = `UPDATE users SET last_analysis = $1 WHERE id = $2 RETURNING last_analysis`;
+  const values = [lastAnalysis, userId];
+  const { rows } = await pool.query(query, values);
+  return rows[0]?.last_analysis;
 };

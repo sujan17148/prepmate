@@ -1,5 +1,6 @@
 import { uploadToCloudinary } from '../cloudinary/cloudinary.js';
 import * as resumeRespository from '../repository/resume.repository.js';
+import * as userRepository from '../repository/user.repository.js';
 import { cleanupLocalFile } from '../utility/fileCleanup.js';
 import { NotFoundError, ApiError } from '../utility/apiError.js';
 import Groq from 'groq-sdk';
@@ -195,5 +196,9 @@ export const analyseResumeSkillGap = async ({
     analysedSkillGap.missingKeywords,
   );
 
-  return { ...analysedSkillGap, overallMatch };
+  const analysis = { ...analysedSkillGap, overallMatch };
+
+  userRepository.updateLastAnalysis(userId, analysis);
+
+  return analysis;
 };

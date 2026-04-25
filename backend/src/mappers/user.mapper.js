@@ -12,3 +12,4 @@ export const mapUser = (raw) => {
     updatedAt: raw.updated_at,
   };
 };
+

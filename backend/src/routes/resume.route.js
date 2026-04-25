@@ -9,6 +9,8 @@ const router = express.Router();
 
 router.get('/', verifyJwt, resumeControllers.listResumes);
 
+router.get('/last-analysis', verifyJwt, resumeControllers.getLastAnalysis);
+
 router.post(
   '/upload',
   verifyJwt,
