@@ -30,6 +30,17 @@ export interface LoginCredentials {
   password: string;
 }
 
+export interface ChangePasswordPayload {
+  email: string;
+  oldPassword: string;
+  newPassword: string;
+}
+
+export interface ChangeProfilePayload {
+  firstName: string;
+  lastName: string;
+}
+
 let currentAccessToken: string | null = null;
 export const getCurrentAccessToken = () => {
   return currentAccessToken;
@@ -70,10 +81,23 @@ export const logoutUser = async () => {
   publicApiClient.post(`/auth/logout`);
 };
 
-export const uploadProfile = async (profile: File, oldProfilePublicId: string) => {
+export const uploadProfile = async (
+  profile: File,
+  oldProfilePublicId: string,
+): Promise<AuthUser> => {
   const formdata = new FormData();
   formdata.append('profile', profile);
   formdata.append('oldAvatarPublicId', oldProfilePublicId);
   const { data } = await apiClient.put(`/auth/profile`, formdata);
-  return data.data;
+  return mapApiResponse(data);
+};
+
+export const changePassword = async (payload: ChangePasswordPayload): Promise<AuthUser> => {
+  const { data } = await apiClient.patch(`/auth/change-password`, payload);
+  return mapApiResponse(data);
+};
+
+export const changeProfile = async (payload: ChangeProfilePayload): Promise<AuthUser> => {
+  const { data } = await apiClient.patch(`/auth/change-profile`, payload);
+  return mapApiResponse(data);
 };

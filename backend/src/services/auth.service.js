@@ -64,10 +64,10 @@ export const updatePassword = async ({ email, oldPassword, newPassword }) => {
 };
 
 export const updateAvatar = async ({ userId, filePath, oldAvatarPublicId }) => {
-  let uploaded;
+  let updatedUser;
   try {
-    uploaded = await uploadToCloudinary(filePath, 'prepmate/profile');
-    await updateUserAvatar({
+    const uploaded = await uploadToCloudinary(filePath, 'prepmate/profile');
+    updatedUser = await updateUserAvatar({
       userId,
       avatarUrl: uploaded.url,
       publicId: uploaded.publicId,
@@ -79,5 +79,5 @@ export const updateAvatar = async ({ userId, filePath, oldAvatarPublicId }) => {
     await cleanupLocalFile(filePath);
   }
 
-  return uploaded;
+  return updatedUser;
 };

@@ -73,9 +73,6 @@ export const updateUserPassword = async (email, hashedPassword) => {
 };
 
 export const updateUserProfile = async ({ userId, firstName, lastName }) => {
-
-  console.log(firstName,lastName)
-
   const query = `
     UPDATE users
     SET first_name = COALESCE($1, first_name),
