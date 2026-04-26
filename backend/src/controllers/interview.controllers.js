@@ -2,6 +2,7 @@ import { BadRequestError } from '../utility/apiError.js';
 import { asyncHandler } from '../utility/asyncHandler.js';
 import * as interviewService from '../services/interview.service.js';
 import * as interviewRepository from '../repository/interview.repository.js';
+import { ApiError } from '@google/genai';
 
 export const listInterviews = asyncHandler(async (req, res) => {
   const userId = req.user.id;
@@ -96,4 +97,19 @@ export const listInterviewQA = asyncHandler(async (req, res) => {
   return res
     .status(200)
     .json({ message: 'Questions answers fetched successfully', data: questionAnswers });
+});
+
+export const explainInterviewQuestion = asyncHandler(async (req, res) => {
+  const { question, answer, role, difficultyLevel } = req.body;
+
+  const explanation = await interviewService.explainInterviewQuestion({
+    question,
+    answer,
+    role,
+    difficultyLevel,
+  });
+  return res.status(200).json({
+    message: 'Question explained successfully',
+    data: explanation,
+  });
 });

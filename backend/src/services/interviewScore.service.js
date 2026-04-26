@@ -49,7 +49,6 @@ Respond with JSON only.
       });
 
       let text = response.choices[0].message.content.trim();
-      console.log(text);
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       if (!jsonMatch) throw new Error('No JSON found in AI response');
       text = jsonMatch[0];

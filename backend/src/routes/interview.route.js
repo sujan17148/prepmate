@@ -5,6 +5,7 @@ import { UPLOAD_FIELDS } from '../multer/constant.js';
 import * as interviewControllers from '../controllers/interview.controllers.js';
 import * as interviewScoreControllers from '../controllers/interviewScore.controllers.js';
 import {
+  explainInterviewQuestionSchema,
   interviewIdSchema,
   listInterviewSchema,
   scheduleInterviewSchema,
@@ -76,6 +77,13 @@ router.delete(
   verifyJwt,
   validate(interviewIdSchema, 'params'),
   interviewControllers.deleteInterview,
+);
+
+router.post(
+  '/explain',
+  verifyJwt,
+  validate(explainInterviewQuestionSchema),
+  interviewControllers.explainInterviewQuestion,
 );
 
 export default router;

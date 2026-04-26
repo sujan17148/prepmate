@@ -37,3 +37,10 @@ export const interviewIdSchema = z.object({
     .min(1, 'Interview ID is required')
     .uuid('Invalid interview ID'),
 });
+
+export const explainInterviewQuestionSchema = z.object({
+  question: z.string('Question is required').trim().min(1, 'Question cannot be empty'),
+  answer: z.string('Answer is required').trim().min(1, 'Answer cannot be empty'),
+  role: z.string('Role is required').trim().min(1, 'Role cannot be empty'),
+  difficultyLevel: z.enum(ALLOWED_DIFFICULTY, 'Invalid difficulty level'),
+});

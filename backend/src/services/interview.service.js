@@ -3,8 +3,9 @@ import * as interviewRespository from '../repository/interview.repository.js';
 import * as questionService from './question.service.js';
 import * as answerRespository from '../repository/answer.repository.js';
 import * as interviewScoreService from './interviewScore.service.js';
-import { BadRequestError, NotFoundError } from '../utility/apiError.js';
-import { ApiError } from '@google/genai';
+import { BadRequestError, NotFoundError, ApiError } from '../utility/apiError.js';
+import Groq from 'groq-sdk';
+import { config } from '../config/config.js';
 
 export const getInterviewDashboard = async (userId) => {
   const payload = {
@@ -171,6 +172,55 @@ export const retakeInterview = async (interviewId) => {
     pingInterview(interviewId);
     return updatedInterview;
   }
+};
+
+export const generateExplanation = async (payload, maxRetries = 2) => {
+  const { question, answer, role, difficultyLevel } = payload;
+  const prompt = `
+You are a senior ${role} mentoring a junior developer.
+
+Question: ${question}
+Candidate Answer: ${answer}
+Level: ${difficultyLevel}
+
+Explain the concept behind this question directly — like you're clarifying it to a teammate who just asked you on Slack. Just explain the thing itself, not how to answer the question.
+
+Rules:
+- Start directly with the concept, no meta-framing like "when answering this" or "you want to"
+- Never say "you should", "you want to", "when answering this question"
+- Never reference the candidate's answer or the interview context
+- No bullet points, no headers, just clean prose
+- Max 3-4 sentences, match technical depth to ${difficultyLevel} level
+- Plain text only, no JSON, no markdown
+`;
+
+  const groq = new Groq({ apiKey: config.groqApiKey });
+
+  for (let attempts = 0; attempts < maxRetries; attempts++) {
+    try {
+      const response = await groq.chat.completions.create({
+        model: 'llama-3.3-70b-versatile',
+        messages: [{ role: 'user', content: prompt }],
+        max_tokens: 300,
+        temperature: 0,
+      });
+
+      const text = response.choices[0].message.content.trim();
+      if (!text || text.length < 20) throw new Error('Response too short or empty');
+      return text;
+    } catch (err) {
+      console.warn(`Attempt ${attempts + 1} failed:`, err.message);
+    }
+  }
+
+  console.warn('All retries failed, returning null');
+  return null;
+};
+
+export const explainInterviewQuestion = async (payload) => {
+  const explanation = await generateExplanation(payload);
+  if (!explanation) throw new ApiError('Could not generate explanation');
+  return { explanation };
 };
 
 export const deleteInterview = async (interviewId) => {

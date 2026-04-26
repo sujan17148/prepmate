@@ -196,7 +196,12 @@ export const analyseResumeSkillGap = async ({
     analysedSkillGap.missingKeywords,
   );
 
-  const analysis = { ...analysedSkillGap, overallMatch };
+  const analysis = {
+    ...analysedSkillGap,
+    overallMatch,
+    primaryRole: resumeSummary.primaryRole,
+    totalExperienceYears: resumeSummary.totalExperienceYears,
+  };
 
   userRepository.updateLastAnalysis(userId, analysis);
 
