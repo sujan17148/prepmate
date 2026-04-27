@@ -1,4 +1,4 @@
-import { fetchInterviewDashboard } from '@/api/dashboard';
+import { fetchInterviewDashboard, mapAverageScore } from '@/api/dashboard';
 import { deleteInterview, type InterviewStatus } from '@/api/interview';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -132,7 +132,7 @@ export default function Dashboard() {
     },
     {
       title: 'Average Score',
-      value: stats?.averageScore ?? 0,
+      value: mapAverageScore(stats?.averageScore ?? 0),
       description: 'Your overall performance across completed interviews',
       icon: TrendingUp,
       iconClass: 'bg-emerald-500/20 text-emerald-700',
@@ -170,7 +170,7 @@ export default function Dashboard() {
           {quickActions.map((action) => (
             <div key={action.label}>
               <Link to={action.to}>
-                <div className="group rounded-xl border border-border bg-card p-5 shadow-card hover:shadow-card-hover transition-all duration-300 hover:-translate-y-0.5 cursor-pointer">
+                <div className="group rounded-xl bg-white p-5 shadow-card hover:shadow-card-hover transition-all duration-300 hover:-translate-y-0.5 cursor-pointer">
                   <div
                     className={`flex h-10 w-10 items-center justify-center rounded-lg ${action.gradient} mb-3`}
                   >

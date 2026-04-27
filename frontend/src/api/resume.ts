@@ -10,12 +10,6 @@ export interface ResumeSkillGapAnalysisPayload {
 type Strength = 'strong' | 'partial' | 'weak';
 type Priority = 'required' | 'preferred';
 
-export interface Scores {
-  atsScore: number;
-  shortlistProbablity: number;
-  competitiveScore: number;
-}
-
 export interface MatchingKeyword {
   keyword: string;
   strength: Strength;
@@ -27,6 +21,8 @@ export interface MissingKeyword {
 }
 
 export interface ResumeAnalysis {
+  primaryRole: string;
+  totalExperienceYears: number;
   overallMatch: number;
   matchingKeywords: MatchingKeyword[];
   missingKeywords: MissingKeyword[];
@@ -54,7 +50,7 @@ export const analyseResumeSkillGap = async (
   return mapApiResponse(data);
 };
 
-export const getLastResumeAnalysis = async () => {
+export const getLastResumeAnalysis = async (): Promise<ResumeAnalysis> => {
   const { data } = await apiClient.get<ApiResponse<ResumeAnalysis>>(`resume/last-analysis`);
   return mapApiResponse(data);
 };

@@ -7,6 +7,7 @@ export interface ScheduleInterviewPayload {
   resumeId?: string;
   resume?: File;
   jobDescription?: string;
+  questionCount: number;
 }
 
 export interface ResumeData {
@@ -36,6 +37,7 @@ export const scheduleInterview = async (
   const formData = new FormData();
   formData.append('role', payload.role);
   formData.append('difficultyLevel', payload.difficulty);
+  formData.append('questionCount', payload.questionCount.toString());
   if (payload.resumeId) {
     formData.append('resumeId', payload.resumeId);
   }

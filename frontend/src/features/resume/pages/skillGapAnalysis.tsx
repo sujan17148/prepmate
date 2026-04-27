@@ -2,8 +2,8 @@ import { analyseResumeSkillGap, type ResumeSkillGapAnalysisPayload } from '@/api
 import { fetchUserResumes } from '@/api/schedule';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import Modal from '@/components/ui/modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
@@ -107,131 +107,140 @@ export default function SkillGapAnalysis() {
           </Alert>
         )}
 
-        <div className="rounded-xl border border-border bg-card p-6 shadow-card">
-          <Label className="text-base font-display font-semibold block">Resume to Analyze</Label>
-          <p className="text-sm text-muted-foreground mb-3">
-            Choose an existing resume or upload a new one for skill gap analysis
-          </p>
-          <Tabs
-            defaultValue="existing"
-            className="w-full"
-            onValueChange={() => {
-              setFormData((prev) => ({
-                ...prev,
-                resumeId: '',
-                resume: null,
-              }));
-            }}
-          >
-            <TabsList className="w-full grid grid-cols-2 mb-4">
-              <TabsTrigger value="existing" className="flex-1 sm:flex-none gap-1.5">
-                <FileText className="h-4 w-4" />
-                Existing Resume
-              </TabsTrigger>
-              <TabsTrigger value="upload" className="flex-1 sm:flex-none gap-1.5">
-                <Upload className="h-4 w-4" />
-                Upload New Resume
-              </TabsTrigger>
-            </TabsList>
+        <Card>
+          <CardHeader>
+            <CardTitle>Resume to Analyze</CardTitle>
+            <CardDescription>
+              Choose an existing resume or upload a new one for skill gap analysis
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="-mt-2">
+            <Tabs
+              defaultValue="existing"
+              className="w-full"
+              onValueChange={() => {
+                setFormData((prev) => ({
+                  ...prev,
+                  resumeId: '',
+                  resume: null,
+                }));
+              }}
+            >
+              <TabsList className="w-full grid grid-cols-2 mb-4">
+                <TabsTrigger value="existing" className="flex-1 sm:flex-none gap-1.5">
+                  <FileText className="h-4 w-4" />
+                  Existing Resume
+                </TabsTrigger>
+                <TabsTrigger value="upload" className="flex-1 sm:flex-none gap-1.5">
+                  <Upload className="h-4 w-4" />
+                  Upload New Resume
+                </TabsTrigger>
+              </TabsList>
 
-            <TabsContent value="existing">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {resumeLoading &&
-                  Array.from({ length: 4 }).map((_, idx) => <ResumeCardSkeleton key={idx} />)}
+              <TabsContent value="existing">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {resumeLoading &&
+                    Array.from({ length: 4 }).map((_, idx) => <ResumeCardSkeleton key={idx} />)}
 
-                {!resumeLoading &&
-                  !resumeError &&
-                  resumeData &&
-                  (resumeData.length > 0 ? (
-                    resumeData.map((cv) => (
-                      <button
-                        key={cv.id}
-                        type="button"
-                        onClick={() =>
-                          setFormData((prev) => ({
-                            ...prev,
-                            resumeId: prev.resumeId === cv.id ? '' : cv.id,
-                          }))
-                        }
-                        className={cn(
-                          'flex items-center gap-3 rounded-xl border-2 p-4 text-left transition-all cursor-pointer',
-                          formData.resumeId === cv.id
-                            ? 'border-primary bg-primary/5 shadow-sm'
-                            : 'border-border hover:border-primary/40 hover:bg-accent/50',
-                        )}
-                      >
-                        <FileText
+                  {!resumeLoading &&
+                    !resumeError &&
+                    resumeData &&
+                    (resumeData.length > 0 ? (
+                      resumeData.map((cv) => (
+                        <button
+                          key={cv.id}
+                          type="button"
+                          onClick={() =>
+                            setFormData((prev) => ({
+                              ...prev,
+                              resumeId: prev.resumeId === cv.id ? '' : cv.id,
+                            }))
+                          }
                           className={cn(
-                            'h-8 w-8 shrink-0',
-                            formData.resumeId === cv.id ? 'text-primary' : 'text-muted-foreground',
+                            'flex items-center gap-3 rounded-xl border-2 p-4 text-left transition-all cursor-pointer',
+                            formData.resumeId === cv.id
+                              ? 'border-primary bg-primary/5 shadow-sm'
+                              : 'border-border hover:border-primary/40 hover:bg-accent/50',
                           )}
-                        />
-                        <div className="min-w-0">
-                          <p className="text-sm font-medium truncate">{cv.originalName}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {(cv.size / 1024).toFixed(0)} KB
-                          </p>
-                        </div>
-                      </button>
-                    ))
-                  ) : (
-                    <p className="text-xs text-muted-foreground">No resume uploaded yet</p>
-                  ))}
-              </div>
-            </TabsContent>
-
-            <TabsContent value="upload">
-              {formData.resume ? (
-                <div className="flex items-center gap-3 rounded-xl border-2 border-primary bg-primary/5 p-4">
-                  <Upload className="h-8 w-8 text-primary shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">{formData.resume.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {(formData.resume.size / 1024).toFixed(0)} KB
-                    </p>
-                  </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() =>
-                      setFormData((prev) => ({
-                        ...prev,
-                        resume: null,
-                      }))
-                    }
-                    className="text-xs text-muted-foreground"
-                  >
-                    Remove
-                  </Button>
+                        >
+                          <FileText
+                            className={cn(
+                              'h-8 w-8 shrink-0',
+                              formData.resumeId === cv.id
+                                ? 'text-primary'
+                                : 'text-muted-foreground',
+                            )}
+                          />
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium truncate">{cv.originalName}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {(cv.size / 1024).toFixed(0)} KB
+                            </p>
+                          </div>
+                        </button>
+                      ))
+                    ) : (
+                      <p className="text-xs text-muted-foreground">No resume uploaded yet</p>
+                    ))}
                 </div>
-              ) : (
-                <Input
-                  type="file"
-                  accept=".pdf"
-                  onChange={handleFileChange}
-                  className="text-sm w-full"
-                />
-              )}
-            </TabsContent>
-          </Tabs>
-        </div>
+              </TabsContent>
 
-        <div className="rounded-xl border border-border bg-card p-6 shadow-card">
-          <Label className="text-base font-display font-semibold block">
-            Target Job Description
-          </Label>
-          <p className="text-sm text-muted-foreground mb-3">
-            Paste the job description you want to analyze your resume against
-          </p>
-          <Textarea
-            value={formData.jobDescription}
-            onChange={(e) => setFormData((prev) => ({ ...prev, jobDescription: e.target.value }))}
-            placeholder="Paste the full job description here…"
-            className="min-h-[140px] text-sm"
-            required
-          />
-        </div>
+              <TabsContent value="upload">
+                {formData.resume ? (
+                  <div className="flex items-center gap-3 rounded-xl border-2 border-primary bg-primary/5 p-4">
+                    <Upload className="h-8 w-8 text-primary shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium truncate">{formData.resume.name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {(formData.resume.size / 1024).toFixed(0)} KB
+                      </p>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          resume: null,
+                        }))
+                      }
+                      className="text-xs text-muted-foreground"
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ) : (
+                  <Input
+                    type="file"
+                    accept=".pdf"
+                    onChange={handleFileChange}
+                    className="text-sm w-full"
+                  />
+                )}
+              </TabsContent>
+            </Tabs>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Target Job Description</CardTitle>
+            <CardDescription>
+              Paste the job description you want to analyze your resume against
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="-mt-2">
+            <Textarea
+              value={formData.jobDescription}
+              onChange={(e) => setFormData((prev) => ({ ...prev, jobDescription: e.target.value }))}
+              placeholder="Paste the full job description here…"
+              className="min-h-[140px] text-sm"
+              required
+            />
+          </CardContent>
+        </Card>
 
         <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-2 pb-8">
           <Button variant="outline" type="button" onClick={resetFormInputs}>

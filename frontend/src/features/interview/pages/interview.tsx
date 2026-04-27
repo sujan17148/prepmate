@@ -9,15 +9,16 @@ import {
   type InterviewQuestionResponse,
   type UserAnswer,
 } from '@/api/interview';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import Modal from '@/components/ui/modal';
 import AiMicCard from '@/features/interview/components/aiMicCard';
+import InterviewHeader from '@/features/interview/components/interviewHeader';
 import {
   CenteredLoader,
   ErrorState,
   FailedState,
 } from '@/features/interview/components/interviewStates';
+import StatusBadge from '@/features/interview/components/statusBadge';
 import UserProfileCard from '@/features/interview/components/userProfileCard';
 import { useInterviewGuard } from '@/hooks/useInterviewGaurd';
 import { useVoice } from '@/hooks/useVoice';
@@ -291,22 +292,26 @@ export default function Interview() {
       <div className="border-b border-border bg-card/60 backdrop-blur-md">
         <nav className="max-w-5xl px-3 h-16 mx-auto flex items-center justify-between">
           <span className="text-xl font-display font-bold text-primary">Prepmate</span>
-          <Badge
-            variant="outline"
-            className={interview?.status !== 'in_progress' ? 'opacity-50' : ''}
-          >
-            Question {interview?.status === 'in_progress' ? interview.answerCount + 1 : '?'} of
-            {interview?.questionCount}
-          </Badge>
+          <StatusBadge status={interview?.status ?? 'scheduled'} />
         </nav>
       </div>
 
       {/* Main content */}
-      <main className="max-w-4xl px-3 mx-auto flex flex-col min-h-[calc(100dvh-100px)]">
+      <main className="max-w-4xl p-3 mx-auto flex flex-col min-h-[calc(100dvh-100px)]">
         <div className="grow flex flex-col items-center justify-center gap-3">
-          <div className="top-section w-full min-h-100 grid grid-cols-1 md:grid-cols-2 border border-border divide-x divide-y">
-            <AiMicCard voiceStatus={voiceStatus} />
-            <UserProfileCard voiceStatus={voiceStatus} />
+          <div className="top-section w-full space-y-2">
+            <InterviewHeader
+              role={interview?.role ?? ''}
+              difficulty={interview?.difficultyLevel ?? ''}
+              questionCount={interview?.questionCount ?? 0}
+              answerCount={interview?.answerCount ?? 0}
+              className='hidden md:block'
+            />
+
+            <div className="min-h-100 grid grid-cols-1 md:grid-cols-2 gap-2">
+              <AiMicCard voiceStatus={voiceStatus} />
+              <UserProfileCard voiceStatus={voiceStatus} />
+            </div>
           </div>
 
           <div className="cta flex items-center justify-center gap-2 h-fit py-5">

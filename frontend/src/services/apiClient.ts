@@ -70,22 +70,21 @@ apiClient.interceptors.response.use(
 
       try {
         const newToken = await runRefresh(refreshAccessToken);
-
         if (newToken) {
           const headers = AxiosHeaders.from(originalRequest.headers ?? {});
           headers.set('Authorization', `Bearer ${newToken}`);
           originalRequest.headers = headers;
-
           return apiClient(originalRequest);
         }
       } catch {
-        //fall through
+        // fall through
       }
+
+      setCurrentAccessToken(null);
+      queryClient.invalidateQueries({
+        queryKey: APP_QUERY_KEYS.auth.root,
+      });
     }
-    setCurrentAccessToken(null);
-    queryClient.invalidateQueries({
-      queryKey: APP_QUERY_KEYS.auth.root,
-    });
 
     return Promise.reject(error);
   },

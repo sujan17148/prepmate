@@ -16,7 +16,6 @@ import { fetchUserResumes, scheduleInterview, type ScheduleInterviewPayload } fr
 import { APP_QUERY_KEYS } from '@/lib/queryKeys';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { extractError } from '@/utility/extractError';
-import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from 'sonner';
 import { queryClient } from '@/services/queryClient';
@@ -24,6 +23,7 @@ import { useNavigate } from 'react-router-dom';
 import Modal from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/textarea';
 import { ResumeCardSkeleton } from '@/features/components/resume-skeleton';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 const roles = [
   'Frontend Developer',
@@ -56,6 +56,7 @@ interface ScheduleFormData {
   resume: File | null;
   jobDescription: string;
   inputMode: InputMode;
+  questionCount: number;
 }
 
 const defaultScheduleFormData: ScheduleFormData = {
@@ -65,6 +66,7 @@ const defaultScheduleFormData: ScheduleFormData = {
   resume: null,
   jobDescription: '',
   inputMode: 'job-description',
+  questionCount: 10,
 };
 
 export default function InterviewSchedule() {
@@ -137,6 +139,16 @@ export default function InterviewSchedule() {
       return setScheduleFormError('Difficulty is required');
     }
 
+    const count = scheduleFormData.questionCount;
+
+    if (!count) {
+      return setScheduleFormError('Interview length is required');
+    }
+
+    if (count < 7 || count > 15) {
+      return setScheduleFormError('Interview length must be between 7 and 15 questions');
+    }
+
     const hasResume = Boolean(scheduleFormData.resumeId) || Boolean(scheduleFormData.resume);
     const hasJobDescription = Boolean(scheduleFormData.jobDescription.trim());
 
@@ -147,6 +159,7 @@ export default function InterviewSchedule() {
     const payload: ScheduleInterviewPayload = {
       role: scheduleFormData.role,
       difficulty: scheduleFormData.difficulty,
+      questionCount: count,
     };
 
     if (scheduleFormData.inputMode === 'job-description') {
@@ -175,255 +188,294 @@ export default function InterviewSchedule() {
             <AlertDescription>{scheduleFormError}</AlertDescription>
           </Alert>
         )}
-        <div className="rounded-xl border border-border bg-card p-6 shadow-card">
-          <Label className="text-base font-display font-semibold  block">Target Role</Label>
-          <p className="text-sm text-muted-foreground mb-4">
-            Select the position you're preparing for
-          </p>
-          <Select
-            value={scheduleFormData.role}
-            onValueChange={(value) => setScheduleFormData((prev) => ({ ...prev, role: value }))}
-          >
-            <SelectTrigger className="w-full sm:w-80">
-              <SelectValue placeholder="Select a role..." />
-            </SelectTrigger>
-            <SelectContent>
-              {roles.map((r) => (
-                <SelectItem key={r} value={r}>
-                  {r}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Target Role */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Target Role</CardTitle>
+              <CardDescription>Select the position you're preparing for</CardDescription>
+            </CardHeader>
+            <CardContent className="-mt-2">
+              <Select
+                value={scheduleFormData.role}
+                onValueChange={(value) => setScheduleFormData((prev) => ({ ...prev, role: value }))}
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select a role..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {roles.map((r) => (
+                    <SelectItem key={r} value={r}>
+                      {r}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Interview Length</CardTitle>
+              <CardDescription> Choose interview depth</CardDescription>
+            </CardHeader>
+            <CardContent className="-mt-2">
+              <Select
+                value={scheduleFormData.questionCount?.toString()}
+                onValueChange={(value) =>
+                  setScheduleFormData((prev) => ({
+                    ...prev,
+                    questionCount: Number(value),
+                  }))
+                }
+              >
+                <SelectTrigger className="w-full">
+                  <SelectValue placeholder="Select interview length..." />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="7">Quick Practice (7 questions)</SelectItem>
+                  <SelectItem value="10">Standard Interview (10 questions)</SelectItem>
+                  <SelectItem value="15">Deep Practice (15 questions)</SelectItem>
+                </SelectContent>
+              </Select>
+            </CardContent>
+          </Card>
         </div>
 
-        <div className="rounded-xl border border-border bg-card p-6 shadow-card">
-          <Label className="text-base font-display font-semibold block">Difficulty Level</Label>
-          <p className="text-sm text-muted-foreground mb-4">
-            Choose the complexity of interview questions
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            {difficulties.map((d) => (
+        <Card>
+          <CardHeader>
+            <CardTitle>Difficulty Level</CardTitle>
+            <CardDescription>Choose the complexity of interview questions</CardDescription>
+          </CardHeader>
+          <CardContent className="-mt-2">
+            <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4 -mt-2">
+              {difficulties.map((d) => (
+                <button
+                  key={d.value}
+                  type="button"
+                  onClick={() =>
+                    setScheduleFormData((prev) => ({ ...prev, difficulty: d.value as Difficulty }))
+                  }
+                  className={cn(
+                    'flex flex-col items-center gap-2 rounded-xl border-2 p-5 transition-all cursor-pointer',
+                    scheduleFormData.difficulty === d.value
+                      ? 'border-primary bg-primary/5 shadow-sm'
+                      : 'border-border hover:border-primary/40 hover:bg-accent/50',
+                  )}
+                >
+                  <d.icon
+                    className={cn(
+                      'h-6 w-6',
+                      scheduleFormData.difficulty === d.value
+                        ? 'text-primary'
+                        : 'text-muted-foreground',
+                    )}
+                  />
+                  <span className="text-sm font-semibold">{d.label}</span>
+                  <span className="text-xs text-muted-foreground text-center leading-tight">
+                    {d.description}
+                  </span>
+                </button>
+              ))}
+            </CardContent>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Interview Context</CardTitle>
+            <CardDescription>
+              Provide a job description or your resume to tailor the questions
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="-mt-2">
+            {/* Mode selector */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">
               <button
-                key={d.value}
                 type="button"
-                onClick={() =>
-                  setScheduleFormData((prev) => ({ ...prev, difficulty: d.value as Difficulty }))
-                }
+                onClick={() => {
+                  setScheduleFormData((prev) => ({
+                    ...prev,
+                    inputMode: 'job-description',
+                  }));
+                  resetScheduleFormData();
+                }}
                 className={cn(
-                  'flex flex-col items-center gap-2 rounded-xl border-2 p-5 transition-all cursor-pointer',
-                  scheduleFormData.difficulty === d.value
+                  'flex items-center gap-3 rounded-xl border-2 p-4 transition-all cursor-pointer text-left',
+                  scheduleFormData.inputMode === 'job-description'
                     ? 'border-primary bg-primary/5 shadow-sm'
                     : 'border-border hover:border-primary/40 hover:bg-accent/50',
                 )}
               >
-                <d.icon
+                <AlignLeft
                   className={cn(
-                    'h-6 w-6',
-                    scheduleFormData.difficulty === d.value
+                    'h-5 w-5 shrink-0',
+                    scheduleFormData.inputMode === 'job-description'
                       ? 'text-primary'
                       : 'text-muted-foreground',
                   )}
                 />
-                <span className="text-sm font-semibold">{d.label}</span>
-                <span className="text-xs text-muted-foreground text-center leading-tight">
-                  {d.description}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="rounded-xl border border-border bg-card p-6 shadow-card">
-          <Label className="text-base font-display font-semibold  block">Interview Context</Label>
-
-          <p className="text-sm text-muted-foreground mb-2">
-            Provide a job description or your resume to tailor the questions
-          </p>
-
-          {/* Mode selector */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-5">
-            <button
-              type="button"
-              onClick={() => {
-                setScheduleFormData((prev) => ({
-                  ...prev,
-                  inputMode: 'job-description',
-                }));
-                resetScheduleFormData();
-              }}
-              className={cn(
-                'flex items-center gap-3 rounded-xl border-2 p-4 transition-all cursor-pointer text-left',
-                scheduleFormData.inputMode === 'job-description'
-                  ? 'border-primary bg-primary/5 shadow-sm'
-                  : 'border-border hover:border-primary/40 hover:bg-accent/50',
-              )}
-            >
-              <AlignLeft
-                className={cn(
-                  'h-5 w-5 shrink-0',
-                  scheduleFormData.inputMode === 'job-description'
-                    ? 'text-primary'
-                    : 'text-muted-foreground',
-                )}
-              />
-              <div>
-                <p className="text-sm font-semibold">Job Description</p>
-                <p className="text-xs text-muted-foreground">Paste the JD</p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setScheduleFormData((prev) => ({
-                  ...prev,
-                  inputMode: 'resume',
-                }));
-                resetScheduleFormData();
-              }}
-              className={cn(
-                'flex items-center gap-3 rounded-xl border-2 p-4 transition-all cursor-pointer text-left',
-                scheduleFormData.inputMode === 'resume'
-                  ? 'border-primary bg-primary/5 shadow-sm'
-                  : 'border-border hover:border-primary/40 hover:bg-accent/50',
-              )}
-            >
-              <FileText
-                className={cn(
-                  'h-5 w-5 shrink-0',
-                  scheduleFormData.inputMode === 'resume'
-                    ? 'text-primary'
-                    : 'text-muted-foreground',
-                )}
-              />
-              <div>
-                <p className="text-sm font-semibold">Resume / CV</p>
-                <p className="text-xs text-muted-foreground">Upload or choose</p>
-              </div>
-            </button>
-          </div>
-
-          {/* Content */}
-          {scheduleFormData.inputMode === 'job-description' ? (
-            <Textarea
-              value={scheduleFormData.jobDescription}
-              onChange={(e) =>
-                setScheduleFormData((prev) => ({
-                  ...prev,
-                  jobDescription: e.target.value,
-                }))
-              }
-              placeholder="Paste the full job description here…"
-              className="text-sm min-h-22"
-            />
-          ) : (
-            <Tabs
-              defaultValue="existing"
-              className="w-full"
-              onValueChange={() => {
-                setScheduleFormData((prev) => ({
-                  ...prev,
-                  resumeId: '',
-                  resume: null,
-                }));
-              }}
-            >
-              <TabsList className="w-full grid grid-cols-2 mb-4">
-                <TabsTrigger value="existing" className="flex-1 sm:flex-none gap-1.5">
-                  <FileText className="h-4 w-4" />
-                  Existing
-                </TabsTrigger>
-                <TabsTrigger value="upload" className="flex-1 sm:flex-none gap-1.5">
-                  <Upload className="h-4 w-4" />
-                  Upload New
-                </TabsTrigger>
-              </TabsList>
-              <TabsContent value="existing">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {resumeLoading &&
-                    Array.from({ length: 4 }).map((_, idx) => <ResumeCardSkeleton key={idx} />)}
-
-                  {!resumeLoading &&
-                    !resumeError &&
-                    resumeData &&
-                    (resumeData.length > 0 ? (
-                      resumeData.map((cv) => (
-                        <button
-                          key={cv.id}
-                          type="button"
-                          onClick={() =>
-                            setScheduleFormData((prev) => ({
-                              ...prev,
-                              resumeId: prev.resumeId === cv.id ? '' : cv.id,
-                            }))
-                          }
-                          className={cn(
-                            'flex items-center gap-3 rounded-xl border-2 p-4 text-left transition-all cursor-pointer',
-                            scheduleFormData.resumeId === cv.id
-                              ? 'border-primary bg-primary/5 shadow-sm'
-                              : 'border-border hover:border-primary/40 hover:bg-accent/50',
-                          )}
-                        >
-                          <FileText
-                            className={cn(
-                              'h-8 w-8 shrink-0',
-                              scheduleFormData.resumeId === cv.id
-                                ? 'text-primary'
-                                : 'text-muted-foreground',
-                            )}
-                          />
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium truncate">{cv.originalName}</p>
-                            <p className="text-xs text-muted-foreground">
-                              {(cv.size / 1024).toFixed(0)} KB
-                            </p>
-                          </div>
-                        </button>
-                      ))
-                    ) : (
-                      <p className="text-xs text-muted-foreground">No resume uploaded yet</p>
-                    ))}
+                <div>
+                  <p className="text-sm font-semibold">Job Description</p>
+                  <p className="text-xs text-muted-foreground">Paste the JD</p>
                 </div>
-              </TabsContent>
+              </button>
 
-              <TabsContent value="upload">
-                {scheduleFormData.resume ? (
-                  <div className="flex items-center gap-3 rounded-xl border-2 border-primary bg-primary/5 p-4">
-                    <Upload className="h-8 w-8 text-primary shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{scheduleFormData.resume.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {(scheduleFormData.resume.size / 1024).toFixed(0)} KB
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() =>
-                        setScheduleFormData((prev) => ({
-                          ...prev,
-                          resume: null,
-                        }))
-                      }
-                      className="text-xs text-muted-foreground"
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                ) : (
-                  <Input
-                    type="file"
-                    accept=".pdf"
-                    onChange={handleFileChange}
-                    className="text-sm w-full"
-                  />
+              <button
+                type="button"
+                onClick={() => {
+                  setScheduleFormData((prev) => ({
+                    ...prev,
+                    inputMode: 'resume',
+                  }));
+                  resetScheduleFormData();
+                }}
+                className={cn(
+                  'flex items-center gap-3 rounded-xl border-2 p-4 transition-all cursor-pointer text-left',
+                  scheduleFormData.inputMode === 'resume'
+                    ? 'border-primary bg-primary/5 shadow-sm'
+                    : 'border-border hover:border-primary/40 hover:bg-accent/50',
                 )}
-              </TabsContent>
-            </Tabs>
-          )}
-        </div>
+              >
+                <FileText
+                  className={cn(
+                    'h-5 w-5 shrink-0',
+                    scheduleFormData.inputMode === 'resume'
+                      ? 'text-primary'
+                      : 'text-muted-foreground',
+                  )}
+                />
+                <div>
+                  <p className="text-sm font-semibold">Resume / CV</p>
+                  <p className="text-xs text-muted-foreground">Upload or choose</p>
+                </div>
+              </button>
+            </div>
+
+            {/* Content */}
+            {scheduleFormData.inputMode === 'job-description' ? (
+              <Textarea
+                value={scheduleFormData.jobDescription}
+                onChange={(e) =>
+                  setScheduleFormData((prev) => ({
+                    ...prev,
+                    jobDescription: e.target.value,
+                  }))
+                }
+                placeholder="Paste the full job description here…"
+                className="text-sm min-h-22"
+              />
+            ) : (
+              <Tabs
+                defaultValue="existing"
+                className="w-full"
+                onValueChange={() => {
+                  setScheduleFormData((prev) => ({
+                    ...prev,
+                    resumeId: '',
+                    resume: null,
+                  }));
+                }}
+              >
+                <TabsList className="w-full grid grid-cols-2 mb-4">
+                  <TabsTrigger value="existing" className="flex-1 sm:flex-none gap-1.5">
+                    <FileText className="h-4 w-4" />
+                    Existing
+                  </TabsTrigger>
+                  <TabsTrigger value="upload" className="flex-1 sm:flex-none gap-1.5">
+                    <Upload className="h-4 w-4" />
+                    Upload New
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="existing">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {resumeLoading &&
+                      Array.from({ length: 4 }).map((_, idx) => <ResumeCardSkeleton key={idx} />)}
+
+                    {!resumeLoading &&
+                      !resumeError &&
+                      resumeData &&
+                      (resumeData.length > 0 ? (
+                        resumeData.map((cv) => (
+                          <button
+                            key={cv.id}
+                            type="button"
+                            onClick={() =>
+                              setScheduleFormData((prev) => ({
+                                ...prev,
+                                resumeId: prev.resumeId === cv.id ? '' : cv.id,
+                              }))
+                            }
+                            className={cn(
+                              'flex items-center gap-3 rounded-xl border-2 p-4 text-left transition-all cursor-pointer',
+                              scheduleFormData.resumeId === cv.id
+                                ? 'border-primary bg-primary/5 shadow-sm'
+                                : 'border-border hover:border-primary/40 hover:bg-accent/50',
+                            )}
+                          >
+                            <FileText
+                              className={cn(
+                                'h-8 w-8 shrink-0',
+                                scheduleFormData.resumeId === cv.id
+                                  ? 'text-primary'
+                                  : 'text-muted-foreground',
+                              )}
+                            />
+                            <div className="min-w-0">
+                              <p className="text-sm font-medium truncate">{cv.originalName}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {(cv.size / 1024).toFixed(0)} KB
+                              </p>
+                            </div>
+                          </button>
+                        ))
+                      ) : (
+                        <p className="text-xs text-muted-foreground">No resume uploaded yet</p>
+                      ))}
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="upload">
+                  {scheduleFormData.resume ? (
+                    <div className="flex items-center gap-3 rounded-xl border-2 border-primary bg-primary/5 p-4">
+                      <Upload className="h-8 w-8 text-primary shrink-0" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium truncate">
+                          {scheduleFormData.resume.name}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {(scheduleFormData.resume.size / 1024).toFixed(0)} KB
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() =>
+                          setScheduleFormData((prev) => ({
+                            ...prev,
+                            resume: null,
+                          }))
+                        }
+                        className="text-xs text-muted-foreground"
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  ) : (
+                    <Input
+                      type="file"
+                      accept=".pdf"
+                      onChange={handleFileChange}
+                      className="text-sm w-full"
+                    />
+                  )}
+                </TabsContent>
+              </Tabs>
+            )}
+          </CardContent>
+        </Card>
+
         <div className="flex gap-3 justify-end">
           <Button
             variant="outline"

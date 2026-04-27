@@ -1,4 +1,6 @@
+import { Card } from '@/components/ui/card';
 import type { VoiceStatus } from '@/hooks/useVoice';
+import { Mic } from 'lucide-react';
 
 interface AiMicCardProps {
   voiceStatus: VoiceStatus;
@@ -8,8 +10,8 @@ export default function AiMicCard({ voiceStatus }: AiMicCardProps) {
   const active = voiceStatus === 'speaking';
 
   return (
-    <div className="flex flex-col items-center justify-center">
-      <div className="relative w-28 h-28 rounded-full bg-secondary  text-secondary-foreground">
+    <Card className="flex flex-col items-center justify-center gap-2">
+      <div className="relative w-28 h-28 rounded-full border-primary border-2 text-secondary-foreground">
         {active && (
           <>
             <span className="wave opacity-30" />
@@ -17,13 +19,14 @@ export default function AiMicCard({ voiceStatus }: AiMicCardProps) {
           </>
         )}
         <div className="relative capitalize font-bold z-10 w-full h-full rounded-full overflow-hidden flex flex-col items-center justify-center">
-          system
+          <Mic className="text-primary size-8" strokeWidth={2} />
         </div>
       </div>
-      <div className="h-6 text-secondary">
+      <div className="space-y-2 text-secondary text-center">
+        <p className="font-semibold text-primary text-lg">System</p>
         {voiceStatus === 'speaking' && <p>Speaking...</p>}
         {voiceStatus === 'listening' && <p>Listening...</p>}
       </div>
-    </div>
+    </Card>
   );
 }

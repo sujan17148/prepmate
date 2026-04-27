@@ -1,3 +1,4 @@
+import { Card } from '@/components/ui/card';
 import { useAuthContext } from '@/context/authContext';
 import type { VoiceStatus } from '@/hooks/useVoice';
 
@@ -11,8 +12,8 @@ export default function UserProfileCard({ voiceStatus }: UserProfileCardProps) {
   const initials = `${currentUser?.firstName[0]}${currentUser?.lastName[0]}`;
 
   return (
-    <div className="flex flex-col items-center justify-center">
-      <div className="relative w-28 h-28 rounded-full bg-secondary text-secondary-foreground">
+    <Card className="flex flex-col items-center justify-center gap-2">
+      <div className="relative w-28 h-28 rounded-full bg-primary text-secondary-foreground">
         {active && (
           <>
             <span className="wave opacity-30" />
@@ -24,18 +25,19 @@ export default function UserProfileCard({ voiceStatus }: UserProfileCardProps) {
             <img
               src={currentUser?.avatarUrl}
               alt="User avatar"
-              className="w-full h-full object-cover border-3 rounded-full border-secondary"
+              className="w-full h-full object-cover border-3 rounded-full border-primary"
             />
           ) : (
             <span className="text-2xl font-semibold">{initials.toUpperCase()}</span>
           )}
         </div>
       </div>
-      <div className="h-6 text-secondary">
+      <div className="text-secondary text-center">
+        <p className="font-semibold text-primary text-lg">You</p>
         {voiceStatus === 'speaking' && <p>Waiting for system...</p>}
         {voiceStatus === 'listening' && <p>Speaking...</p>}
         {voiceStatus === 'processing' && <p>Processing your answer…</p>}
       </div>
-    </div>
+    </Card>
   );
 }

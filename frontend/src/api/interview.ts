@@ -5,31 +5,31 @@ export type QuestionStatus = 'ready' | 'generating' | 'pending' | 'failed';
 export type InterviewStatus = 'scheduled' | 'in_progress' | 'abandoned' | 'completed';
 export type InterviewDifficultyLevel = 'easy' | 'medium' | 'hard';
 
-export interface Question {
-  id: string;
-  interviewId: string;
-  questionText: string;
-  questionOrder: number;
-}
+  export interface Question {
+    id: string;
+    interviewId: string;
+    questionText: string;
+    questionOrder: number;
+  }
 
-export interface Interview {
-  id: string;
-  userId: string;
-  role: string;
-  difficultyLevel: InterviewDifficultyLevel;
-  status: InterviewStatus;
-  questionStatus: QuestionStatus;
-  answerCount: number;
-  questionCount: number;
-  startedAt: string | null;
-  finishedAt: string | null;
-  overallScore: number | null;
-}
+  export interface Interview {
+    id: string;
+    userId: string;
+    role: string;
+    difficultyLevel: InterviewDifficultyLevel;
+    status: InterviewStatus;
+    questionStatus: QuestionStatus;
+    answerCount: number;
+    questionCount: number;
+    startedAt: string | null;
+    finishedAt: string | null;
+    overallScore: number | null;
+  }
 
-export interface InterviewQuestionResponse {
-  interview: Interview;
-  questions: Question[];
-}
+  export interface InterviewQuestionResponse {
+    interview: Interview;
+    questions: Question[];
+  }
 
 export const getInterviewQuestions = async (
   interviewId: string,

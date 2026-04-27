@@ -28,6 +28,10 @@ export const APP_QUERY_KEYS = {
       listQA: (params: { interviewId?: string }) => ['app', 'interview', 'QA', params] as const,
     },
   },
+  explanation: {
+    root: ['app', 'explanation'] as const,
+    list: (question: string) => ['app', 'explanation', question] as const,
+  },
 };
 
 export const RESUME_ANALYSIS_STORAGE_KEY = 'analysisResult';

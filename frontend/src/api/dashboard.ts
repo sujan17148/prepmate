@@ -20,6 +20,19 @@ export interface Dashboard {
   recentInterviews: Interview[];
 }
 
+export const mapAverageScore = (score: number): string => {
+  if (score >= 9) return 'A+';
+  if (score >= 8) return 'A';
+  if (score >= 7) return 'B+';
+  if (score >= 6) return 'B';
+  if (score >= 5) return 'C+';
+  if (score >= 4) return 'C';
+  if (score >= 3) return 'D+';
+  if (score >= 2) return 'D';
+  if (score >= 1) return 'E+';
+  return 'N/A';
+};
+
 export const fetchInterviewDashboard = async (): Promise<Dashboard> => {
   const { data } = await apiClient.get<ApiResponse<Dashboard>>(`/interview/dashboard`);
   return mapApiResponse(data);
