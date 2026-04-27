@@ -18,6 +18,15 @@ export const mapInterviews = (raw) => {
   };
 };
 
+export const mapInterviewSummary = (raw) => {
+  if (!raw) return null;
+  return {
+    status: raw.status,
+    count: raw.count,
+    averageScore: raw.average_score,
+  };
+};
+
 export const mapInterviewWithScore = (raw) => {
   if (!raw) return null;
   return {

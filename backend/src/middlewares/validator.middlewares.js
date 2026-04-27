@@ -6,7 +6,6 @@ export const validate =
     const result = schema.safeParse(req[source] ?? {});
     if (!result.success) {
       const { fieldErrors } = result.error.flatten();
-      console.log(fieldErrors);
       const firstError = Object.values(fieldErrors)[0]?.[0];
       return next(new BadRequestError(firstError));
     }

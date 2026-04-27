@@ -29,6 +29,7 @@ export const getInterviewDashboard = async (userId) => {
     if (row.status === 'completed') stats.completed = count;
     if (row.status === 'abandoned') stats.abandoned = count;
   }
+  stats.averageScore = Number(summary[0]?.averageScore) ?? 0;
   return { stats, recentInterviews };
 };
 
@@ -51,7 +52,8 @@ export const listInterviews = async (payload) => {
 };
 
 export const scheduleInterview = async (payload) => {
-  const { userId, role, difficultyLevel, resumeFile, resumeId, jobDescription } = payload;
+  const { userId, role, difficultyLevel, resumeFile, resumeId, jobDescription, questionCount } =
+    payload;
 
   let summary;
   if (jobDescription) {
@@ -81,6 +83,7 @@ export const scheduleInterview = async (payload) => {
     role,
     difficultyLevel,
     summary,
+    questionCount,
   };
 
   const interview = await interviewRespository.scheduleInterview(interviewPayload);
@@ -91,6 +94,7 @@ export const scheduleInterview = async (payload) => {
     role,
     summary,
     difficultyLevel,
+    questionCount,
   });
 
   return interview;

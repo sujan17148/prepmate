@@ -29,7 +29,7 @@ export const getInterviewDashboard = asyncHandler(async (req, res) => {
 export const scheduleInterview = asyncHandler(async (req, res) => {
   const resumeFile = req?.file;
   const userId = req.user.id;
-  const { role, difficultyLevel, resumeId, jobDescription } = req.body;
+  const { role, difficultyLevel, resumeId, jobDescription, questionCount } = req.body;
   if (!resumeId && !resumeFile && !jobDescription.trim())
     throw new BadRequestError('Provide resume, existing resume, or job description');
 
@@ -40,6 +40,7 @@ export const scheduleInterview = asyncHandler(async (req, res) => {
     resumeFile,
     resumeId,
     jobDescription,
+    questionCount,
   };
   const scheduledInterview = await interviewService.scheduleInterview(payload);
   return res

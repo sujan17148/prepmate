@@ -2,6 +2,7 @@ import { pool } from '../database/db.js';
 import {
   mapInterviewQA,
   mapInterviews,
+  mapInterviewSummary,
   mapInterviewWithScore,
 } from '../mappers/interview.mapper.js';
 
@@ -132,10 +133,20 @@ export const listInterviews = async (payload) => {
   const { rows } = await pool.query(query, values);
   return rows.map(mapInterviewWithScore);
 };
+
 export const getInterviewSummary = async (userId) => {
-  const query = `SELECT status, COUNT(id) FROM interviews WHERE user_id=$1 GROUP BY status`;
+  const query = `
+    SELECT 
+      i.status, 
+      COUNT(i.id) AS count,
+      ROUND(AVG(s.overall_score)::numeric, 2) AS average_score
+    FROM interviews i
+    LEFT JOIN interview_scores s ON s.interview_id = i.id
+    WHERE i.user_id = $1
+    GROUP BY i.status
+  `;
   const { rows } = await pool.query(query, [userId]);
-  return rows;
+  return rows.map(mapInterviewSummary);
 };
 
 export const changeQuestionStatus = async ({ status, interviewId }) => {
@@ -160,14 +171,14 @@ export const changeInterviewStatus = async ({ status, interviewId }) => {
 };
 
 export const scheduleInterview = async (interviewPayload) => {
-  const { userId, role, difficultyLevel } = interviewPayload;
+  const { userId, role, difficultyLevel, questionCount } = interviewPayload;
   const query = `
     INSERT INTO interviews 
-      (user_id, role, difficulty_level)
-    VALUES ($1, $2, $3)
+      (user_id, role, difficulty_level,questions_count)
+    VALUES ($1, $2, $3,$4)
     RETURNING *;
   `;
-  const values = [userId, role, difficultyLevel];
+  const values = [userId, role, difficultyLevel, questionCount];
   const { rows } = await pool.query(query, values);
   return mapInterviews(rows[0]);
 };

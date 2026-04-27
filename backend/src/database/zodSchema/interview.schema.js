@@ -26,6 +26,10 @@ export const scheduleInterviewSchema = z.object({
     .min(1, 'Role cannot be empty')
     .max(100, 'Role is too long'),
   difficultyLevel: z.enum(ALLOWED_DIFFICULTY, 'Invalid difficulty level'),
+  questionCount: z.coerce
+    .number('Question count is required')
+    .min(7, 'Minimum 7 questions required')
+    .max(15, 'Maximum 15 questions allowed'),
   resumeId: z.string().uuid('Invalid resume id ').optional(),
   jobDescription: z.string().trim().max(500, 'Job description is too long').optional(),
 });

@@ -22,8 +22,8 @@ export const changeQuestionStatus = async ({ interviewId, status = null }) => {
   return updated;
 };
 
-export const generateQuestions = async (payload, maxRetries = 2, noOfQuestions = 15) => {
-  const { summary, role, difficultyLevel } = payload;
+export const generateQuestions = async (payload, maxRetries = 2) => {
+  const { summary, role, difficultyLevel, questionCount } = payload;
   const groq = new Groq({ apiKey: config.groqApiKey });
   const prompt = `
 You are generating interview questions for a verbal interview system.
@@ -44,7 +44,7 @@ QUESTION DISTRIBUTION (by difficulty):
 - Hard: ~35% theory, ~35% project-based, ~30% experience
 
 RULES (MANDATORY):
-- Generate EXACTLY 15 questions
+- Generate EXACTLY ${questionCount} questions
 - Questions must be verbal (no coding or writing code)
 - Use ONLY the provided context; do not invent experience
 - Skip categories if context is missing
@@ -88,8 +88,7 @@ If you cannot comply, return an empty JSON array: []
       if (!Array.isArray(rawQuestions)) return [];
       return rawQuestions
         .filter((q) => q.question && typeof q.question === 'string')
-        .map((q) => ({ question: q.question.trim() }))
-        .slice(0, 15);
+        .map((q) => ({ question: q.question.trim() }));
     } catch (err) {
       console.warn(`Attempt ${attempts + 1} failed:`, err.message);
     }
@@ -99,18 +98,24 @@ If you cannot comply, return an empty JSON array: []
 };
 
 export const generateAndSaveQuestions = async (payload) => {
-  const { interviewId, role, summary, difficultyLevel } = payload;
-  let rawQuestions = await generateQuestions({ role, summary, difficultyLevel });
+  const { interviewId, role, summary, difficultyLevel, questionCount } = payload;
+  let rawQuestions = await generateQuestions({ role, summary, difficultyLevel, questionCount });
   if (!rawQuestions.length) {
     throw new ApiError('AI question generation failed: No questions returned');
   }
-  const questionPayloads = rawQuestions.map((q, idx) => ({
+  const finalQuestions = rawQuestions
+    .filter((q) => q.question && typeof q.question === 'string')
+    .map((q) => ({ question: q.question.trim() }))
+    .slice(0, questionCount);
+
+  const questionPayloads = finalQuestions.map((q, idx) => ({
     interviewId,
     question: q.question,
     questionOrder: idx + 1,
   }));
+
   await questionRespository.insertManyQuestions(questionPayloads);
-  await interviewRespository.updateQuestionsCount(interviewId, questionPayloads.length);
+  await interviewRespository.updateQuestionsCount(interviewId, finalQuestions.length);
 };
 
 export const generateQuestionsInBackground = async ({
@@ -118,6 +123,7 @@ export const generateQuestionsInBackground = async ({
   role,
   summary,
   difficultyLevel,
+  questionCount,
 }) => {
   try {
     await changeQuestionStatus({
@@ -130,6 +136,7 @@ export const generateQuestionsInBackground = async ({
       role,
       summary,
       difficultyLevel,
+      questionCount,
     });
     await changeQuestionStatus({
       interviewId,
