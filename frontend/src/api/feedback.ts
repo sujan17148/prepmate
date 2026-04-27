@@ -34,6 +34,17 @@ export interface QuestionAnswer {
   answer: string;
 }
 
+export interface ExplainQuestionPayload {
+  question: string;
+  answer: string;
+  role: string;
+  difficultyLevel: string;
+}
+
+export interface ExplainQuestionResponse {
+  explanation: string;
+}
+
 export const getInterviewFeedback = async (id: string): Promise<InterviewScore> => {
   const { data } = await apiClient.get<ApiResponse<InterviewScore>>(`/interview/${id}/feedback`);
   return mapApiResponse(data);
@@ -41,5 +52,12 @@ export const getInterviewFeedback = async (id: string): Promise<InterviewScore> 
 
 export const getFeedbackQA = async (id: string): Promise<QuestionAnswer[]> => {
   const { data } = await apiClient.get<ApiResponse<QuestionAnswer[]>>(`/interview/${id}/qa`);
+  return mapApiResponse(data);
+};
+
+export const explainQuestion = async (
+  payload: ExplainQuestionPayload,
+): Promise<ExplainQuestionResponse> => {
+  const { data } = await apiClient.post(`/interview/explain`, payload);
   return mapApiResponse(data);
 };

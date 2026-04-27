@@ -1,5 +1,4 @@
 import { getFeedbackQA, getInterviewFeedback, type Interview } from '@/api/feedback';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   CenteredLoader,
@@ -13,7 +12,7 @@ import { formatDate } from '@/utility/formatDate';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle, FileText, Layers, Lightbulb, MessageSquare, Star } from 'lucide-react';
 import { useParams } from 'react-router-dom';
-import { getScoreBadgeClassName } from '@/utility/scoreBadgeClass';
+import { getScoreBadgeText } from '@/utility/getScoreBadgeText';
 
 type InterviewNameProps = Pick<Interview, 'role' | 'finishedAt'>;
 
@@ -21,20 +20,6 @@ const constructInterviewName = (interview: InterviewNameProps): string => {
   const rolePart = interview.role || 'Interview';
   const datePart = formatDate(interview.finishedAt);
   return `${rolePart} Interview${datePart ? ` - ${datePart}` : ''}`;
-};
-const getScoreBadgeText = (overallScore: number): string => {
-  switch (true) {
-    case overallScore <= 2.5:
-      return 'Needs Improvement';
-    case overallScore <= 5:
-      return 'Average Performance';
-    case overallScore <= 7.5:
-      return 'Good Performance';
-    case overallScore <= 10:
-      return 'Excellent Performance';
-    default:
-      return 'Unknown Performance';
-  }
 };
 
 export default function InterviewFeedback() {
@@ -67,7 +52,7 @@ export default function InterviewFeedback() {
   const scores = feedbackQuery?.data?.scores;
 
   if (interview && interview.scoreStatus === 'processing') {
-    return <CenteredLoader title="" subtitle="" />;
+    return <CenteredLoader title="Processing..." subtitle="This may take a few seconds... " />;
   }
 
   if (interview && interview.scoreStatus === 'failed') {
@@ -123,29 +108,16 @@ export default function InterviewFeedback() {
         <p className="text-muted-foreground mt-1">{interviewTitle}</p>
       </section>
 
-      <div className="rounded-xl border bg-card p-8 shadow-card flex flex-col items-center">
-        <p className="text-sm text-muted-foreground mb-3">Overall Score</p>
-
-        <div className="relative flex items-center justify-center">
-          <ScoreRing score={scores?.overallScore ?? 0} strokeWidth={7} />
-          <span className="absolute text-3xl font-bold">{scores?.overallScore ?? 0}</span>
-        </div>
-
-        <p className="text-xs text-muted-foreground mt-2">out of 10</p>
-        <Badge
-          className={`mt-3 border-0 ${
-            scores ? getScoreBadgeClassName(scores.overallScore) : 'bg-gray-500 text-white'
-          }`}
-        >
-          {scores ? getScoreBadgeText(scores.overallScore) : 'Unknown Performance'}
-        </Badge>
-      </div>
+      <ScoreRing
+        score={scores?.overallScore ?? 0}
+        scoreText={getScoreBadgeText(scores?.overallScore ?? 0)}
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
         {scoreArray.map((score) => {
           const percentage = (score.value / 10) * 100;
           return (
-            <div key={score.title} className="rounded-xl border bg-card p-5 shadow-card space-y-4">
+            <Card key={score.title} className="p-5">
               <div className="flex items-center gap-2">
                 {score.icon}
                 <span className="text-sm font-medium">{score.title}</span>
@@ -155,7 +127,7 @@ export default function InterviewFeedback() {
               <div className="w-full bg-muted h-2 rounded-full">
                 <div className="h-2 rounded-full bg-primary" style={{ width: `${percentage}%` }} />
               </div>
-            </div>
+            </Card>
           );
         })}
       </div>
@@ -191,10 +163,15 @@ export default function InterviewFeedback() {
         <CardContent>
           {qaQuery.isLoading &&
             Array.from({ length: 5 }).map((_, index) => <QASkeleton key={index} />)}
-
           {qaQuery.error && <p className="text-sm text-destructive">Failed to load answers.</p>}
 
-          {qaQuery.data && <QAAccordion items={qaQuery.data} />}
+          {qaQuery.data && (
+            <QAAccordion
+              items={qaQuery.data}
+              role={interview?.role ?? ''}
+              difficultyLevel={interview?.difficultyLevel ?? ''}
+            />
+          )}
         </CardContent>
       </Card>
     </div>
