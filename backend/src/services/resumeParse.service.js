@@ -1,10 +1,13 @@
 import { config } from '../config/config.js';
 import { GoogleGenAI } from '@google/genai';
 import fs from 'fs/promises';
+import Groq from 'groq-sdk';
 import { PDFParse } from 'pdf-parse';
+import { ApiError } from '../utility/apiError.js';
 
 export const normalizeResumeSnapshot = (data) => {
   const MAXSKILLS = 15;
+
   if (!data || typeof data !== 'object') {
     throw new Error('Invalid AI response: not an object');
   }
@@ -49,6 +52,24 @@ export const normalizeResumeSnapshot = (data) => {
       : [],
   };
 
+  const issues = [];
+
+  if (!normalized.primaryRole) {
+    issues.push('missing primaryRole');
+  }
+
+  if (normalized.skills.length < 3) {
+    issues.push(`too few skills (${normalized.skills.length}), minimum 3 required`);
+  }
+
+  if (normalized.projects.length === 0) {
+    issues.push('missing projects');
+  }
+
+  if (issues.length > 0) {
+    throw new ApiError(`Resume snapshot failed quality check: ${issues.join(', ')}`);
+  }
+
   return normalized;
 };
 
@@ -88,9 +109,7 @@ export const cleanRawText = (raw) => {
     .trim();
 };
 
-export const summarizeResume = async (cleanedText) => {
-  const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
-  const prompt = `
+export const buildResumePrompt = (cleanedText) => `
 Extract a structured resume snapshot.
 
 Return ONLY valid JSON in this schema:
@@ -126,29 +145,72 @@ RULES:
 - tech fields must be arrays
 - If missing return []
 - Do not add fields
-- Return JSON only
+- Return JSON only, no markdown, no backticks
 
 Resume:
 ${cleanedText}
 `;
+
+export const generateWithGemini = async (cleanedText) => {
+  const ai = new GoogleGenAI({ apiKey: config.geminiApiKey });
+
   for (let retry = 0; retry < 2; retry++) {
     try {
       const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash',
-        contents: prompt,
+        contents: buildResumePrompt(cleanedText),
         config: { temperature: 0.05 },
       });
-      const text = response?.text;
 
+      const text = response?.text;
       const jsonMatch = text.match(/\{[\s\S]*\}/);
       if (!jsonMatch) continue;
+
       const summary = JSON.parse(jsonMatch[0]);
-      const normalizedSummary = normalizeResumeSnapshot(summary);
-      return normalizedSummary;
+      return normalizeResumeSnapshot(summary);
     } catch (err) {
-      console.warn(`AI attempt ${retry + 1} failed:`, err?.message);
+      console.warn(`Gemini attempt ${retry + 1} failed:`, err?.message);
     }
   }
+
+  return null;
+};
+
+export const generateWithGroq = async (cleanedText) => {
+  const groq = new Groq({ apiKey: config.groqApiKey });
+
+  for (let retry = 0; retry < 1; retry++) {
+    try {
+      const response = await groq.chat.completions.create({
+        model: 'qwen/qwen3-32b',
+        messages: [{ role: 'user', content: buildResumePrompt(cleanedText) }],
+        max_tokens: 1500,
+        temperature: 0.1,
+      });
+
+      const text = response.choices[0].message.content.trim();
+      const cleaned = text.replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+      if (!jsonMatch) continue;
+      const summary = JSON.parse(jsonMatch[0]);
+      return normalizeResumeSnapshot(summary);
+    } catch (err) {
+      console.warn(`Groq attempt ${retry + 1} failed:`, err?.message);
+    }
+  }
+
+  return null;
+};
+
+export const summarizeResume = async (cleanedText) => {
+  const geminiResult = await generateWithGemini(cleanedText);
+  if (geminiResult) return geminiResult;
+
+  console.warn('Gemini failed twice, falling back to Groq...');
+  const groqResult = await generateWithGroq(cleanedText);
+  if (groqResult) return groqResult;
+
+  console.error('Both Gemini and Groq failed');
   return null;
 };
 
