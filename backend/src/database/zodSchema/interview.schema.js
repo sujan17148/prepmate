@@ -31,7 +31,7 @@ export const scheduleInterviewSchema = z.object({
     .min(7, 'Minimum 7 questions required')
     .max(15, 'Maximum 15 questions allowed'),
   resumeId: z.string().uuid('Invalid resume id ').optional(),
-  jobDescription: z.string().trim().max(500, 'Job description is too long').optional(),
+  jobDescription: z.string().trim().max(1000, 'Job description is too long').optional(),
 });
 
 export const interviewIdSchema = z.object({

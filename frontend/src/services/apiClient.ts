@@ -81,9 +81,8 @@ apiClient.interceptors.response.use(
       }
 
       setCurrentAccessToken(null);
-      queryClient.invalidateQueries({
-        queryKey: APP_QUERY_KEYS.auth.root,
-      });
+      queryClient.setQueryData(APP_QUERY_KEYS.auth.me, null);
+      queryClient.removeQueries({ queryKey: APP_QUERY_KEYS.auth.me });
     }
 
     return Promise.reject(error);

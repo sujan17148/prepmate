@@ -77,8 +77,8 @@ export const refreshAccessToken = async (): Promise<string | null> => {
   }
 };
 export const logoutUser = async () => {
+  await apiClient.post(`/auth/logout`);
   setCurrentAccessToken(null);
-  publicApiClient.post(`/auth/logout`);
 };
 
 export const uploadProfile = async (
