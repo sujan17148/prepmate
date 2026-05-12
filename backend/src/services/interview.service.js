@@ -29,7 +29,8 @@ export const getInterviewDashboard = async (userId) => {
     if (row.status === 'completed') stats.completed = count;
     if (row.status === 'abandoned') stats.abandoned = count;
   }
-  stats.averageScore = Number(summary[0]?.averageScore) ?? 0;
+  const completedRow = summary.find((row) => row.status === 'completed');
+  stats.averageScore = Number(completedRow?.averageScore ?? 0);
   return { stats, recentInterviews };
 };
 

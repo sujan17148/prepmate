@@ -8,22 +8,27 @@ import {
 
 export const createInterviewTable = async () => {
   const query = `CREATE TABLE interviews (
-   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-   user_id UUID NOT NULL,
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+
+  user_id UUID NOT NULL,
 
   role TEXT NOT NULL,
 
-  difficulty_level TEXT CHECK (difficulty IN ('easy', 'medium', 'hard')) NOT NULL,
+  difficulty_level TEXT CHECK (
+    difficulty_level IN ('easy', 'medium', 'hard')
+  ) NOT NULL,
 
   status TEXT CHECK (
     status IN ('scheduled', 'in_progress', 'abandoned', 'completed')
   ) NOT NULL DEFAULT 'scheduled',
 
-  question_status TEXT CHECK question_status IN ('pending','generating','ready','failed')
-  NOT NULLL DEFAULT 'pending',
+  question_status TEXT CHECK (
+    question_status IN ('pending', 'generating', 'ready', 'failed')
+  ) NOT NULL DEFAULT 'pending',
 
-  score_status  TEXT CHECK score_status IN ('pending','processing','generated','failed')
-  NOT NULL DEFAULT 'pending',
+  score_status TEXT CHECK (
+    score_status IN ('pending', 'processing', 'generated', 'failed')
+  ) NOT NULL DEFAULT 'pending',
 
   answer_count INT NOT NULL DEFAULT 0,
   questions_count INT NOT NULL DEFAULT 0,
@@ -36,8 +41,14 @@ export const createInterviewTable = async () => {
   last_ping_at TIMESTAMP DEFAULT NOW(),
 
   CONSTRAINT fk_interview_user
-    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-  );`;
+    FOREIGN KEY (user_id)
+    REFERENCES users(id)
+    ON DELETE CASCADE
+);
+
+CREATE INDEX idx_interviews_in_progress
+ON interviews(last_ping_at)
+WHERE status = 'in_progress';`;
   await pool.query(query);
 };
 
@@ -136,13 +147,21 @@ export const listInterviews = async (payload) => {
 
 export const getInterviewSummary = async (userId) => {
   const query = `
-    SELECT 
-      i.status, 
-      COUNT(i.id) AS count,
-      ROUND(AVG(s.overall_score)::numeric, 2) AS average_score
-    FROM interviews i
-    LEFT JOIN interview_scores s ON s.interview_id = i.id
-    WHERE i.user_id = $1
+   SELECT 
+  i.status, 
+  COUNT(i.id) AS count,
+  ROUND(
+    AVG(
+      CASE 
+        WHEN i.status = 'completed' 
+        THEN s.overall_score 
+      END
+    )::numeric,
+    2
+  ) AS average_score
+  FROM interviews i
+  LEFT JOIN interview_scores s ON s.interview_id = i.id
+  WHERE i.user_id = $1
     GROUP BY i.status
   `;
   const { rows } = await pool.query(query, [userId]);
