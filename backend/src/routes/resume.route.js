@@ -5,6 +5,7 @@ import { UPLOAD_FIELDS } from '../multer/constant.js';
 import * as resumeControllers from '../controllers/resume.controllers.js';
 import { validate } from '../middlewares/validator.middlewares.js';
 import { analyseResumeSkillGapSchema } from '../database/zodSchema/resume.schema.js';
+import { remsumeLimiter } from '../middlewares/rateLimit.middlewares.js';
 const router = express.Router();
 
 router.get('/', verifyJwt, resumeControllers.listResumes);
@@ -21,6 +22,7 @@ router.post(
 router.post(
   `/analysis`,
   verifyJwt,
+  remsumeLimiter,
   upload.single(UPLOAD_FIELDS.RESUME),
   validate(analyseResumeSkillGapSchema),
   resumeControllers.analyseResumeSkillGap,

@@ -11,6 +11,7 @@ import {
   scheduleInterviewSchema,
 } from '../database/zodSchema/interview.schema.js';
 import { validate } from '../middlewares/validator.middlewares.js';
+import { interviewLimiter } from '../middlewares/rateLimit.middlewares.js';
 const router = express.Router();
 
 router.get(
@@ -36,6 +37,7 @@ router.get(
 router.post(
   '/schedule',
   verifyJwt,
+  interviewLimiter,
   upload.single(UPLOAD_FIELDS.RESUME),
   validate(scheduleInterviewSchema),
   interviewControllers.scheduleInterview,

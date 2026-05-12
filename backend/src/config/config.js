@@ -12,4 +12,5 @@ export const config = {
   geminiApiKey: process.env.GEMINI_API_KEY,
   groqApiKey: process.env.GROQ_API_KEY,
   isProduction: process.env.NODE_ENV === 'production',
+  demoAccounts: process.env?.DEMO_ACCOUNTS ?? [],
 };
