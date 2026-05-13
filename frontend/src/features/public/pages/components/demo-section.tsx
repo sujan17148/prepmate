@@ -1,9 +1,9 @@
-const VIDEO_SRC = '/demo.mp4';
+const VIDEO_SRC = 'prepmateDemo.mp4';
 
 export default function DemoSection() {
   return (
     <section className="w-full bg-white py-20 px-4 flex flex-col items-center">
-      <h2 className="text-4xl font-bold  mb-3">
+      <h2 className="text-4xl font-bold  text-center mb-3">
         Watch how it
         <span className="text-primary ml-2">works</span>
       </h2>
@@ -19,7 +19,7 @@ export default function DemoSection() {
             <span className="w-3 h-3 rounded-full bg-[#27C93F]" />
           </div>
           <span className="flex-1 text-center text-xs text-slate-400 font-medium">
-            Product Demo · AI Gap Analysis
+            Product Demo
           </span>
           <div className="w-[52px]" />
         </div>
