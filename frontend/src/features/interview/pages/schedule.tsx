@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 
 import {
   Select,
@@ -24,6 +23,7 @@ import Modal from '@/components/ui/modal';
 import { Textarea } from '@/components/ui/textarea';
 import { ResumeCardSkeleton } from '@/features/components/resume-skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DragDropZone } from '@/components/ui/drag-drop';
 
 const roles = [
   'Frontend Developer',
@@ -118,15 +118,6 @@ export default function InterviewSchedule() {
     },
   });
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    setScheduleFormData((prev) => ({
-      ...prev,
-      resume: file,
-    }));
-  };
   const handleScheduleInterview = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setScheduleFormError(null);
@@ -436,40 +427,16 @@ export default function InterviewSchedule() {
                 </TabsContent>
 
                 <TabsContent value="upload">
-                  {scheduleFormData.resume ? (
-                    <div className="flex items-center gap-3 rounded-xl border-2 border-primary bg-primary/5 p-4">
-                      <Upload className="h-8 w-8 text-primary shrink-0" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium truncate">
-                          {scheduleFormData.resume.name}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          {(scheduleFormData.resume.size / 1024).toFixed(0)} KB
-                        </p>
-                      </div>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          setScheduleFormData((prev) => ({
-                            ...prev,
-                            resume: null,
-                          }))
-                        }
-                        className="text-xs text-muted-foreground"
-                      >
-                        Remove
-                      </Button>
-                    </div>
-                  ) : (
-                    <Input
-                      type="file"
-                      accept=".pdf"
-                      onChange={handleFileChange}
-                      className="text-sm w-full"
-                    />
-                  )}
+                  <DragDropZone
+                    value={scheduleFormData.resume}
+                    accept="application/pdf"
+                    onSelect={(file) =>
+                      setScheduleFormData((prev) => ({
+                        ...prev,
+                        resume: file,
+                      }))
+                    }
+                  />
                 </TabsContent>
               </Tabs>
             )}

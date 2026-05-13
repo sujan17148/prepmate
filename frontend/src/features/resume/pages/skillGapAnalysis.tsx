@@ -3,7 +3,7 @@ import { fetchUserResumes } from '@/api/schedule';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { DragDropZone } from '@/components/ui/drag-drop';
 import Modal from '@/components/ui/modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
@@ -56,11 +56,7 @@ export default function SkillGapAnalysis() {
       setFormError(extractError(err));
     },
   });
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || !files[0]) return;
-    setFormData((prev) => ({ ...prev, resume: files[0] }));
-  };
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setFormError(null);
@@ -186,38 +182,16 @@ export default function SkillGapAnalysis() {
               </TabsContent>
 
               <TabsContent value="upload">
-                {formData.resume ? (
-                  <div className="flex items-center gap-3 rounded-xl border-2 border-primary bg-primary/5 p-4">
-                    <Upload className="h-8 w-8 text-primary shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{formData.resume.name}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {(formData.resume.size / 1024).toFixed(0)} KB
-                      </p>
-                    </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() =>
-                        setFormData((prev) => ({
-                          ...prev,
-                          resume: null,
-                        }))
-                      }
-                      className="text-xs text-muted-foreground"
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                ) : (
-                  <Input
-                    type="file"
-                    accept=".pdf"
-                    onChange={handleFileChange}
-                    className="text-sm w-full"
-                  />
-                )}
+                <DragDropZone
+                  value={formData.resume}
+                  accept="application/pdf"
+                  onSelect={(file) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      resume: file,
+                    }))
+                  }
+                />
               </TabsContent>
             </Tabs>
           </CardContent>
