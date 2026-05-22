@@ -11,12 +11,15 @@ export interface LoginResponse {
 export const createUser = async (data: CreateUserPayload) => {
   return prismaClient.user.create({
     data,
-    omit: { password: true },
+    omit: { password: true, lastAnalysis: true },
   });
 };
 
 export const getUserById = async (id: string) => {
-  return prismaClient.user.findUnique({ where: { id }, omit: { password: true } });
+  return prismaClient.user.findUnique({
+    where: { id },
+    omit: { password: true, lastAnalysis: true },
+  });
 };
 
 export const getUserByEmail = async (email: string) => {
@@ -26,7 +29,7 @@ export const getUserByEmail = async (email: string) => {
 export const updateUser = async (userId: string, data: UpdateUserPayload) => {
   return prismaClient.user.update({
     where: { id: userId },
-    omit: { password: true },
+    omit: { password: true, lastAnalysis: true },
     data,
   });
 };

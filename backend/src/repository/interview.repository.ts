@@ -111,20 +111,6 @@ export const incrementAnswerCount = async (interviewId: string) => {
   });
 };
 
-export const abandonStaleInterviews = async () => {
-  return prismaClient.interview.updateMany({
-    where: {
-      status: InterviewStatus.in_progress,
-      lastPingAt: {
-        lt: new Date(Date.now() - 60 * 1000),
-      },
-    },
-    data: {
-      status: InterviewStatus.abandoned,
-    },
-  });
-};
-
 export const resetInterview = async (interviewId: string) => {
   return prismaClient.$transaction([
     prismaClient.answer.deleteMany({ where: { interviewId } }),
@@ -153,5 +139,25 @@ export const getInterviewQA = async (interviewId: string) => {
         },
       },
     },
+  });
+};
+
+export const abandonStaleInterviewsForUser = async (userId: string) => {
+  const inProgressCount = await prismaClient.interview.count({
+    where: {
+      userId,
+      status: InterviewStatus.in_progress,
+    },
+  });
+
+  if (inProgressCount === 0) return;
+
+  return prismaClient.interview.updateMany({
+    where: {
+      userId,
+      status: InterviewStatus.in_progress,
+      lastPingAt: { lt: new Date(Date.now() - 60 * 1000) },
+    },
+    data: { status: InterviewStatus.abandoned },
   });
 };

@@ -12,15 +12,23 @@ import {
 } from '../zodSchema/interview.schema.js';
 import { validate } from '../middlewares/validator.middlewares.js';
 import { interviewLimiter } from '../middlewares/rateLimit.middlewares.js';
+import { syncInterviewStatus } from '../middlewares/syncInterviewStatus.middlewares.js';
 const router = express.Router();
 
 router.get(
   '/',
   verifyJwt,
   validate({ schema: listInterviewSchema, source: 'query' }),
+  syncInterviewStatus,
   interviewControllers.listInterviews,
 );
-router.get('/dashboard', verifyJwt, interviewControllers.getInterviewDashboard);
+router.get(
+  '/dashboard',
+  verifyJwt,
+  syncInterviewStatus,
+  interviewControllers.getInterviewDashboard,
+);
+
 router.get(
   '/:id/feedback',
   verifyJwt,
@@ -54,21 +62,18 @@ router.patch(
   '/:id/end',
   verifyJwt,
   validate({ schema: interviewIdSchema, source: 'params' }),
-
   interviewControllers.endInterview,
 );
 router.patch(
   '/:id/resume',
   verifyJwt,
   validate({ schema: interviewIdSchema, source: 'params' }),
-
   interviewControllers.resumeInterview,
 );
 router.patch(
   '/:id/retake',
   verifyJwt,
   validate({ schema: interviewIdSchema, source: 'params' }),
-
   interviewControllers.retakeInterview,
 );
 router.post(
