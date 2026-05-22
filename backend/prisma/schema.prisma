@@ -1,0 +1,144 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id             String   @id @default(uuid())
+  firstName      String   @db.VarChar(50)
+  lastName       String   @db.VarChar(50)
+  email          String   @unique @db.VarChar(100)
+  password       String   @db.VarChar(255)
+  role           Role     @default(USER)
+  avatarUrl      String?  @db.VarChar(255)
+  avatarPublicId String?  @db.VarChar(255)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  lastAnalysis   Json?
+
+  resumes    Resume[]
+  interviews Interview[]
+}
+
+model Resume {
+  id           String   @id @default(uuid())
+  userId       String
+  originalName String   @db.VarChar(255)
+  fileType     String?  @db.VarChar(20)
+  summary      Json
+  cleanedText  String
+  size         Int      @default(0)
+  uploadedAt   DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interviews Interview[]
+}
+
+enum DifficultyLevel {
+  easy
+  medium
+  hard
+}
+
+enum InterviewStatus {
+  scheduled
+  in_progress
+  abandoned
+  completed
+}
+
+enum QuestionStatus {
+  pending
+  generating
+  ready
+  failed
+}
+
+enum ScoreStatus {
+  pending
+  processing
+  generated
+  failed
+}
+
+model Interview {
+  id              String          @id @default(uuid())
+  userId          String
+  resumeId        String?
+  role            String
+  jobDescription  String?
+  difficultyLevel DifficultyLevel
+  status          InterviewStatus @default(scheduled)
+  questionStatus  QuestionStatus  @default(pending)
+  scoreStatus     ScoreStatus     @default(pending)
+  answerCount     Int             @default(0)
+  questionCount   Int             @default(0)
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  lastPingAt      DateTime        @default(now())
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  resume Resume? @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+
+  questions Question[]
+  answers   Answer[]
+  score     InterviewScore?
+
+  @@index([lastPingAt], map: "idx_interviews_in_progress")
+}
+
+model Question {
+  id            String   @id @default(uuid())
+  interviewId   String
+  questionText  String
+  questionOrder Int
+  createdAt     DateTime @default(now())
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  answer    Answer?
+}
+
+model Answer {
+  id          String   @id @default(uuid())
+  interviewId String
+  questionId  String   @unique
+  answerText  String
+  createdAt   DateTime @default(now())
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+  question  Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([interviewId, questionId])
+}
+
+model InterviewScore {
+  id                String   @id @default(uuid())
+  interviewId       String   @unique
+  relevanceScore    Int
+  clarityScore      Int
+  completenessScore Int
+  overallScore      Int
+  suggestions       Json     @default("[]")
+  feedback          Json     @default("[]")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  interview Interview @relation(fields: [interviewId], references: [id], onDelete: Cascade)
+}
