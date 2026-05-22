@@ -22,11 +22,11 @@ interface Props {
 
 export const ExplanationSidebar = ({ selected, role, difficultyLevel, onClose }: Props) => {
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: APP_QUERY_KEYS.explanation.list(selected?.question ?? ''),
+    queryKey: APP_QUERY_KEYS.explanation.list(selected?.questionText ?? ''),
     queryFn: () =>
       explainQuestion({
-        question: selected!.question,
-        answer: selected!.answer,
+        questionText: selected!.questionText,
+        answerText: selected!.answerText,
         role,
         difficultyLevel,
       }),
@@ -47,7 +47,7 @@ export const ExplanationSidebar = ({ selected, role, difficultyLevel, onClose }:
             <SheetTitle className="text-base">Ideal Answer</SheetTitle>
           </div>
           <SheetDescription className="text-sm leading-relaxed mt-2 text-left line-clamp-3">
-            {selected?.question}
+            {selected?.questionText}
           </SheetDescription>
         </SheetHeader>
 

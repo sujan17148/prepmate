@@ -44,7 +44,7 @@ export interface UserAnswer {
   interviewId: string;
   questionId: string;
   questionOrder: number;
-  answer: string;
+  answerText: string;
 }
 
 export interface UpdatedInterviewResponse {

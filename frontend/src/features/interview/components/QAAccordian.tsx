@@ -37,14 +37,14 @@ export const QAAccordion = ({ items, role, difficultyLevel }: QAAccordionProps) 
             <AccordionTrigger className="flex justify-between items-center font-medium px-4">
               <span className="text-left">
                 <span className="mr-2 text-muted-foreground">Q{index + 1}:</span>
-                {qa.question}
+                {qa.questionText}
               </span>
             </AccordionTrigger>
 
             <AccordionContent className="px-4 text-sm text-muted-foreground leading-relaxed text-left flex gap-2 justify-between">
               <div>
                 <span className="font-medium">Your Answer:</span>{' '}
-                {qa.answer || 'No answer provided.'}
+                {qa.answerText || 'No answer provided.'}
               </div>
               <Button size="xs" onClick={() => setSelected(qa)}>
                 <Lightbulb /> Learn more

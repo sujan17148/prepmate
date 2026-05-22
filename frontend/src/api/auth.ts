@@ -16,6 +16,8 @@ export interface AuthUser {
   avatarUrl: string | null;
   avatarPublicId: string | null;
   role: UserRole;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface RegisterUserPayload {
@@ -55,9 +57,10 @@ export const registerNewUser = async (payload: RegisterUserPayload): Promise<Aut
 };
 
 export const login = async (payload: LoginCredentials): Promise<AuthToken | null> => {
-  const { data } = await publicApiClient.post<AuthToken>(`/auth/login`, payload);
-  setCurrentAccessToken(data.accessToken);
-  return data;
+  const { data } = await publicApiClient.post<ApiResponse<AuthToken>>(`/auth/login`, payload);
+  const authToken: AuthToken = mapApiResponse(data);
+  setCurrentAccessToken(authToken.accessToken);
+  return authToken;
 };
 
 export const fetchCurrentUser = async (): Promise<AuthUser> => {
@@ -67,8 +70,8 @@ export const fetchCurrentUser = async (): Promise<AuthUser> => {
 
 export const refreshAccessToken = async (): Promise<string | null> => {
   try {
-    const { data } = await publicApiClient.post<AuthToken>(`/auth/token/refresh`);
-    const newToken = data.accessToken;
+    const { data } = await publicApiClient.post<ApiResponse<AuthToken>>(`/auth/token/refresh`);
+    const newToken = mapApiResponse(data).accessToken;
     setCurrentAccessToken(newToken);
     return newToken;
   } catch {

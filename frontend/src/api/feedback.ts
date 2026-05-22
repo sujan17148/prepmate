@@ -30,13 +30,13 @@ export interface InterviewScore {
 }
 
 export interface QuestionAnswer {
-  question: string;
-  answer: string;
+  questionText: string;
+  answerText: string;
 }
 
 export interface ExplainQuestionPayload {
-  question: string;
-  answer: string;
+  questionText: string;
+  answerText: string;
   role: string;
   difficultyLevel: string;
 }

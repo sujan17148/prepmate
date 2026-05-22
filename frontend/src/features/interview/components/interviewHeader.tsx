@@ -43,7 +43,11 @@ export default function InterviewHeader({
 
         <div className="flex items-center gap-2.5">
           <span className="text-sm font-medium text-muted-foreground">
-            Question <span className="font-semibold text-foreground">{answerCount + 1}</span> of
+            Question{' '}
+            <span className="font-semibold text-foreground">
+              {Math.min(answerCount + 1, questionCount)}
+            </span>{' '}
+            of
             <span className="font-semibold text-foreground"> {questionCount}</span>
           </span>
         </div>

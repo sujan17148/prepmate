@@ -67,6 +67,7 @@ export default function Interview() {
     initialVoiceError,
   } = useVoice((transcript) => saveAnswerCallbackRef.current(transcript));
 
+  console.log(voiceStatus);
   // ---------------- Mutations ----------------
 
   const handleMutationError = (err: unknown) => {
@@ -135,7 +136,7 @@ export default function Interview() {
         interviewId: interview.id,
         questionOrder: currentIndex,
         questionId: question.id,
-        answer: transcript,
+        answerText: transcript,
       });
     };
   }, [interview, questions, saveAnswerMutation]);
@@ -305,7 +306,7 @@ export default function Interview() {
               difficulty={interview?.difficultyLevel ?? ''}
               questionCount={interview?.questionCount ?? 0}
               answerCount={interview?.answerCount ?? 0}
-              className='hidden md:block'
+              className="hidden md:block"
             />
 
             <div className="min-h-100 grid grid-cols-1 md:grid-cols-2 gap-2">

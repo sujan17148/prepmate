@@ -161,7 +161,7 @@ export default function InterviewHistory() {
               </thead>
 
               <tbody>
-                {isRecentInterviewsLoading && renderLoading('Loading recent interviews...')}
+                {isRecentInterviewsLoading && renderLoading('Loading interviews history...')}
 
                 {recentInterviewsError && renderError('Failed to load recent interviews')}
 
