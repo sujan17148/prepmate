@@ -60,8 +60,8 @@ export default function InterviewHistory() {
 
   useEffect(() => {
     setCurrentPage(1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, status, difficultyLevel]);
-
   const {
     data: recentInterviews,
     isLoading: isRecentInterviewsLoading,
@@ -75,6 +75,11 @@ export default function InterviewHistory() {
     }),
     queryFn: () =>
       listInterviews({ search: debouncedSearch, status, difficultyLevel, page: currentPage }),
+    refetchInterval: (query) => {
+      const hasInProgress = query.state.data?.results?.some((i) => i.status === 'in_progress');
+      return hasInProgress ? 30_000 : false;
+    },
+    staleTime: 5 * 60 * 1000,
   });
 
   const deleteInterviewMutation = useMutation({
