@@ -1,4 +1,4 @@
-import { BadRequestError } from '../utility/apiError.js';
+import { BadRequestError, NotFoundError } from '../utility/apiError.js';
 import { asyncHandler } from '../utility/asyncHandler.js';
 import * as resumeService from '../services/resume.service.js';
 import * as resumeRepository from '../repository/resume.repository.js';
@@ -67,11 +67,12 @@ export const analyseResumeSkillGap = asyncHandler(
 export const getLastAnalysis = asyncHandler(async (req: Request, res: Response) => {
   const userId = req.user!.id;
   const lastAnalysis = await userRepository.fetchLastAnalysis(userId);
+  if (!lastAnalysis?.lastAnalysis) throw new NotFoundError('No analysis found');
 
   return sendApiResponse({
     statusCode: 200,
     message: 'Last analysis fetched successfully',
-    data: lastAnalysis,
+    data: lastAnalysis.lastAnalysis,
     res,
   });
 });

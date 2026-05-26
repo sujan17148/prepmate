@@ -1,25 +1,18 @@
-import { uploadToCloudinary } from '../cloudinary/cloudinary.js';
 import * as resumeRespository from '../repository/resume.repository.js';
 import * as userRepository from '../repository/user.repository.js';
 import { cleanupLocalFile } from '../utility/fileCleanup.js';
 import { NotFoundError, ApiError } from '../utility/apiError.js';
 import Groq from 'groq-sdk';
-import { parseResume, summarizeResume } from './resumeParse.service.js';
+import { parseResume, removePII, summarizeResume } from './resumeParse.service.js';
 import { config } from '../config/config.js';
-import {
-  calculateOverallMatch,
-  extractSkills,
-  getResumeSkills,
-  normalizeJobDescription,
-  SKILLS_LIBRARY,
-} from '../utility/skills.js';
+import { calculateOverallMatch, jaccardSimilarity } from '../utility/skills.js';
 import type {
   AnalyseResumePayload,
   AnalysisEnrichmentPayload,
   AnalysisEnrichmentResponse,
   UploadResumePayload,
 } from '../types/resume.js';
-import { parseResumeSummary } from '../zodSchema/resume.schema.js';
+import { parseResumeSummary, type ResumeSummary } from '../zodSchema/resume.schema.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 export const getResumes = async (userId: string) => {
@@ -38,14 +31,16 @@ export const uploadResume = async (
 ) => {
   try {
     const cleanedText = await parseResume(filePath);
-    const summary = await summarizeResume(cleanedText);
+    const cleanedTextWithPii = removePII(cleanedText);
+
+    const summary = await summarizeResume(cleanedTextWithPii);
     if (!summary) throw new ApiError('Resume summary extraction failed');
     const resumeRecord = await resumeRespository.saveResume({
       userId,
       originalName,
       size,
       fileType,
-      cleanedText,
+      cleanedText: cleanedTextWithPii,
       summary: summary as unknown as Prisma.InputJsonValue,
     });
     return resumeRecord;
@@ -159,10 +154,10 @@ export const analyseResumeSkillGap = async (
   userId: string,
   { jobDescription, resumeId, resume }: AnalyseResumePayload,
 ) => {
-  let resumeSummary;
+  let resumeSummary: string | ResumeSummary | null = null;
   if (resumeId) {
     const existingResume = await getResumeById(resumeId);
-    resumeSummary = existingResume.summary;
+    resumeSummary = parseResumeSummary(existingResume.summary);
   }
   if (resume) {
     const extension = resume.originalname.split('.').pop();
@@ -175,35 +170,42 @@ export const analyseResumeSkillGap = async (
     if (!uploadedResume?.cleanedText) {
       throw new ApiError('Resume parsing failed - no text extracted', 500);
     }
-    resumeSummary = uploadedResume.summary;
+    resumeSummary = parseResumeSummary(uploadedResume.summary);
   }
 
   if (!resumeSummary) {
     throw new ApiError('Resume text extraction failed', 500);
   }
 
-  const parsedResumeSummary = parseResumeSummary(resumeSummary);
+  //    JACCARD SIMILARITY
+  //  - Formula: score = |intersection| / |union|
+  //  - Measures bidirectional keyword overlap between resume and JD skill sets
+  //  - Range: 0 (no overlap) to 1 (identical sets)
+  //  - Reference: Jaccard, P. (1912). "The distribution of flora in the alpine zone"
 
-  const resumeSkills = getResumeSkills(parsedResumeSummary);
-
-  const jdSkills = extractSkills(normalizeJobDescription(jobDescription!), SKILLS_LIBRARY).map(
-    (s) => s.toLowerCase(),
+  const { matchingKeywords, missingKeywords, jaccardScore, coverageScore } = jaccardSimilarity(
+    resumeSummary,
+    jobDescription,
   );
-
-  const matchingKeywords = jdSkills.filter((skill) => resumeSkills.includes(skill));
-  const missingKeywords = jdSkills.filter((skill) => !resumeSkills.includes(skill));
 
   const analysedSkillGap = await enrichSkillGapAnalysis({
     jobDescription,
     matchingKeywords,
     missingKeywords,
-    totalYearsOfExperience: parsedResumeSummary.totalYearsOfExperience || 0,
-    preferredRole: parsedResumeSummary.primaryRole,
+    totalYearsOfExperience: resumeSummary.totalYearsOfExperience || 0,
+    preferredRole: resumeSummary.primaryRole,
   });
 
   if (!analysedSkillGap) {
     throw new ApiError('Skill gap analysis failed - AI processing error', 500);
   }
+
+  //   WEIGHTED ADDITIVE SCORING MODEL
+  // - Formula: Score = BASE + Σ(matchWeight * normalized match) - Σ(penaltyWeight * normalized penalty)
+  // - Match weights: strong=1.0, partial=0.6, weak=0.3
+  // - Penalty weights: required=1.0, preferred=0.5
+  // - Scores normalized relative to total keyword count for fairness
+  // - Reference: Fishburn, P.C. (1967). "Additive Utilities with Incomplete Product Set"
 
   const overallMatch = calculateOverallMatch(
     analysedSkillGap.matchingKeywords,
@@ -212,9 +214,11 @@ export const analyseResumeSkillGap = async (
 
   const analysis = {
     ...analysedSkillGap,
+    jaccardScore,
+    coverageScore,
     overallMatch,
-    primaryRole: parsedResumeSummary.primaryRole,
-    totalExperienceYears: parsedResumeSummary.totalYearsOfExperience,
+    primaryRole: resumeSummary.primaryRole,
+    totalExperienceYears: resumeSummary.totalYearsOfExperience,
   };
 
   userRepository.updateLastAnalysis(userId, analysis as unknown as Prisma.InputJsonValue);

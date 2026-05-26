@@ -110,6 +110,18 @@ export const cleanRawText = (raw: string) => {
     .trim();
 };
 
+export const removePII = (text: string) => {
+  if (!text || typeof text !== 'string') return '';
+
+  return text
+    .replace(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g, '[EMAIL]')
+    .replace(/(\+?\d{1,3}[\s\-]?)?\(?\d{2,4}\)?[\s\-]?\d{3,4}[\s\-]?\d{3,4}/g, '[PHONE]')
+    .replace(/https?:\/\/[^\s]+/g, '[URL]')
+    .replace(/www\.[^\s]+/g, '[URL]')
+    .replace(/(linkedin\.com|github\.com)\/[^\s]+/g, '[URL]')
+    .trim();
+};
+
 export const buildResumePrompt = (cleanedText: string) => `
 Extract a structured resume snapshot.
 

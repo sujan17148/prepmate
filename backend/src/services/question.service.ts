@@ -172,26 +172,10 @@ export const getQuestions = async (interviewId: string) => {
   if (interview.questionStatus === QuestionStatus.pending)
     throw new ApiError('Interview scheduling failed');
 
-  if (!interview.jobDescription && !interview.resumeId) {
-    await interviewRepository.deleteInterview(interviewId);
-    throw new UnprocessableError('Interview data is incomplete. Please reschedule.');
-  }
-
-  let summary: string | ResumeSummary | null = null;
-  if (interview.jobDescription) {
-    summary = interview.jobDescription.trim();
-  } else if (interview.resumeId) {
-    const raw = await getResumeSummary(interview.resumeId);
-    if (!raw) throw new NotFoundError('Resume not found');
-    summary = parseResumeSummary(raw.summary);
-  }
-
-  if (!summary) throw new UnprocessableError('Interview data is incomplete. Please reschedule.');
-
   if (interview.questionStatus === QuestionStatus.failed) {
     generateQuestionsInBackground(interview.id, {
       role: interview.role,
-      summary,
+      summary: interview.contextSummary,
       difficultyLevel: interview.difficultyLevel,
       questionCount: interview.questionCount,
     }).catch((err) => {

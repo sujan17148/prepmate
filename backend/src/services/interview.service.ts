@@ -7,8 +7,6 @@ import { BadRequestError, NotFoundError, ApiError } from '../utility/apiError.js
 import Groq from 'groq-sdk';
 import { config } from '../config/config.js';
 import type { InterviewParams, ScheduleInterviewPayload } from '../types/interview.js';
-import type { ResumeSummary } from '../types/resume.js';
-import { parseResumeSummary } from '../zodSchema/resume.schema.js';
 import { InterviewStatus, type Interview } from '../generated/prisma/client.js';
 
 export interface ExplainQuestionPayload {
@@ -62,7 +60,7 @@ export const scheduleInterview = async (payload: ScheduleInterviewPayload) => {
   const { role, difficultyLevel, userId, questionCount, resumeFile, resumeId, jobDescription } =
     payload;
 
-  let summary: string | ResumeSummary | null = null;
+  let summary: string | null = null;
   if (jobDescription) {
     summary = jobDescription.trim();
   }
@@ -75,12 +73,12 @@ export const scheduleInterview = async (payload: ScheduleInterviewPayload) => {
       size: resumeFile.size ?? 0,
       fileType: extension!,
     });
-    summary = parseResumeSummary(uploadedResume.summary) || uploadedResume.cleanedText;
+    summary = (uploadedResume.summary as string) || uploadedResume.cleanedText;
   }
 
   if (resumeId) {
     const resume = await resumeService.getResumeById(resumeId);
-    summary = parseResumeSummary(resume.summary) || resume.cleanedText;
+    summary = (resume.summary as string) || resume.cleanedText;
   }
 
   if (!summary) throw new ApiError('Unable to determine interview context');
@@ -88,8 +86,7 @@ export const scheduleInterview = async (payload: ScheduleInterviewPayload) => {
     userId,
     role,
     difficultyLevel,
-    ...(resumeId && { resumeId }),
-    ...(jobDescription && { jobDescription }),
+    contextSummary: summary,
     questionCount,
   };
 

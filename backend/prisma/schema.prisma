@@ -79,9 +79,8 @@ enum ScoreStatus {
 model Interview {
   id              String          @id @default(uuid())
   userId          String
-  resumeId        String?
+  contextSummary  String
   role            String
-  jobDescription  String?
   difficultyLevel DifficultyLevel
   status          InterviewStatus @default(scheduled)
   questionStatus  QuestionStatus  @default(pending)
@@ -94,12 +93,13 @@ model Interview {
   updatedAt       DateTime        @updatedAt
   lastPingAt      DateTime        @default(now())
 
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  resume Resume? @relation(fields: [resumeId], references: [id], onDelete: SetNull)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   questions Question[]
   answers   Answer[]
   score     InterviewScore?
+  resume    Resume?         @relation(fields: [resumeId], references: [id])
+  resumeId  String?
 
   @@index([lastPingAt], map: "idx_interviews_in_progress")
 }

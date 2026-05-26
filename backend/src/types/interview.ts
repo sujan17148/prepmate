@@ -2,7 +2,7 @@ import type { DifficultyLevel, InterviewStatus, Prisma } from '../generated/pris
 
 export type CreateInterviewPayload = Pick<
   Prisma.InterviewUncheckedCreateInput,
-  'userId' | 'role' | 'difficultyLevel' | 'questionCount'
+  'userId' | 'role' | 'difficultyLevel' | 'questionCount' | "contextSummary"
 >;
 
 export type UpdateInterviewPayload = Partial<
