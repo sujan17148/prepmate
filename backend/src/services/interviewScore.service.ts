@@ -71,7 +71,14 @@ Respond with JSON only.
       text = jsonMatch[0];
 
       const scoreResult = JSON.parse(text);
-      const keys = ['relevanceScore', 'clarityScore', 'completenessScore', 'overallScore', 'suggestions', 'feedback'];
+      const keys = [
+        'relevanceScore',
+        'clarityScore',
+        'completenessScore',
+        'overallScore',
+        'suggestions',
+        'feedback',
+      ];
       for (const k of keys) {
         if (!(k in scoreResult)) throw new Error(`Missing key: ${k}`);
       }
@@ -106,11 +113,11 @@ export const generateAndSaveScores = async (interviewId: string) => {
 
 export const generateInterviewScoreInBackground = async (interviewId: string) => {
   try {
-    await interviewRepository.updateInterivew(interviewId, { scoreStatus: ScoreStatus.processing });
+    await interviewRepository.updateInterview(interviewId, { scoreStatus: ScoreStatus.processing });
     await generateAndSaveScores(interviewId);
-    await interviewRepository.updateInterivew(interviewId, { scoreStatus: ScoreStatus.generated });
+    await interviewRepository.updateInterview(interviewId, { scoreStatus: ScoreStatus.generated });
   } catch (err) {
-    await interviewRepository.updateInterivew(interviewId, { scoreStatus: ScoreStatus.failed });
+    await interviewRepository.updateInterview(interviewId, { scoreStatus: ScoreStatus.failed });
     console.error('Score generation failed:', err);
   }
 };

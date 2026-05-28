@@ -211,6 +211,7 @@ export default function Dashboard() {
                   <th>Role</th>
                   <th>Difficulty</th>
                   <th>Status</th>
+                  <th>Progress</th>
                   <th>Started</th>
                   <th className="text-right flex justify-end">Actions</th>
                 </tr>
@@ -284,6 +285,9 @@ export default function Dashboard() {
                               <Badge className={getInterviewStatusStyle(interview.status)}>
                                 {interview.status}
                               </Badge>
+                            </td>
+                            <td>
+                              {interview.answerCount} / {interview.questionCount}
                             </td>
 
                             <td>{interview.startedAt ? formatDate(interview.startedAt) : '—'}</td>

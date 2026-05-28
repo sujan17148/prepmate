@@ -19,6 +19,18 @@ export const deleteInterview = async (interviewId: string) => {
   return prismaClient.interview.delete({ where: { id: interviewId } });
 };
 
+export const checkInterviewAccess = async (
+  interviewId: string,
+  userId: string,
+): Promise<boolean> => {
+  const interview = await prismaClient.interview.findFirst({
+    where: { id: interviewId, userId },
+  });
+
+  if (!interview) return false;
+  return true;
+};
+
 export const getInterviewCount = async (userId: string, params: InterviewParams) => {
   const { status, difficultyLevel, search } = params;
 
@@ -65,7 +77,7 @@ export const getInterviewSummary = async (userId: string) => {
             END
           )::numeric,
           2
-        ) AS average_score
+        ) AS "averageScore"
       FROM "Interview" i
       LEFT JOIN "InterviewScore" s ON s."interviewId" = i.id
       WHERE i."userId" = ${userId}
@@ -97,7 +109,7 @@ export const getInterviewSummary = async (userId: string) => {
 //   return rows.map(mapInterviewSummary);
 // };
 
-export const updateInterivew = async (interviewId: string, data: UpdateInterviewPayload) => {
+export const updateInterview = async (interviewId: string, data: UpdateInterviewPayload) => {
   return prismaClient.interview.update({
     where: { id: interviewId },
     data,
@@ -119,7 +131,7 @@ export const resetInterview = async (interviewId: string) => {
       where: { id: interviewId },
       data: {
         status: InterviewStatus.in_progress,
-        startedAt: null,
+        startedAt: new Date(),
         finishedAt: null,
         questionStatus: QuestionStatus.ready,
         answerCount: 0,
@@ -142,6 +154,19 @@ export const getInterviewQA = async (interviewId: string) => {
   });
 };
 
+export const abandonInterview = async (interviewId: string) => {
+  return prismaClient.interview.updateMany({
+    where: {
+      id: interviewId,
+      status: InterviewStatus.in_progress,
+    },
+    data: {
+      status: InterviewStatus.abandoned,
+      finishedAt: new Date(),
+    },
+  });
+};
+
 export const abandonStaleInterviewsForUser = async (userId: string) => {
   const inProgressCount = await prismaClient.interview.count({
     where: {
@@ -152,11 +177,14 @@ export const abandonStaleInterviewsForUser = async (userId: string) => {
 
   if (inProgressCount === 0) return;
 
+  // const fiveMinuteAgo = new Date(Date.now() - 5 * 60 * 1000);
+    const fiveMinuteAgo = new Date(Date.now() -  1000);
+
   return prismaClient.interview.updateMany({
     where: {
       userId,
       status: InterviewStatus.in_progress,
-      lastPingAt: { lt: new Date(Date.now() - 60 * 1000) },
+      updatedAt: { lt: fiveMinuteAgo },
     },
     data: { status: InterviewStatus.abandoned },
   });

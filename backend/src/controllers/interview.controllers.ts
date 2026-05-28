@@ -39,6 +39,19 @@ export const listInterviews = asyncHandler(
   },
 );
 
+export const getInterviewDetails = asyncHandler(
+  async (req: TypedRequest<unknown, InterviewIdPayload>, res: Response) => {
+    const interviewId = req.params.id;
+    const interviewDetails = await interviewService.getInterviewDetails(interviewId);
+    return sendApiResponse({
+      statusCode: 200,
+      message: 'Interview details fetched successfully',
+      data: interviewDetails,
+      res,
+    });
+  },
+);
+
 export const getInterviewDashboard = asyncHandler(async (req: Request, res: Response) => {
   const userId = req.user!.id;
   const dashboardData = await interviewService.getInterviewDashboard(userId);
@@ -127,7 +140,6 @@ export const retakeInterview = asyncHandler(
 export const pingInterview = asyncHandler(
   async (req: TypedRequest<unknown, InterviewIdPayload>, res: Response) => {
     const interviewId = req.params.id;
-    await interviewService.pingInterview(interviewId);
     return sendApiResponse({
       statusCode: 200,
       message: 'pinged successfully',

@@ -1,9 +1,9 @@
 import { Card } from '@/components/ui/card';
-import type { VoiceStatus } from '@/hooks/useVoice';
+import type { InterviewVoiceStatus } from '@/hooks/useInterviewSocket';
 import { Mic } from 'lucide-react';
 
 interface AiMicCardProps {
-  voiceStatus: VoiceStatus;
+  voiceStatus: InterviewVoiceStatus;
 }
 
 export default function AiMicCard({ voiceStatus }: AiMicCardProps) {

@@ -1,9 +1,9 @@
 import { Card } from '@/components/ui/card';
 import { useAuthContext } from '@/context/authContext';
-import type { VoiceStatus } from '@/hooks/useVoice';
+import type { InterviewVoiceStatus } from '@/hooks/useInterviewSocket';
 
 interface UserProfileCardProps {
-  voiceStatus: VoiceStatus;
+  voiceStatus: InterviewVoiceStatus;
 }
 
 export default function UserProfileCard({ voiceStatus }: UserProfileCardProps) {

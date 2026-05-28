@@ -91,17 +91,13 @@ model Interview {
   finishedAt      DateTime?
   createdAt       DateTime        @default(now())
   updatedAt       DateTime        @updatedAt
-  lastPingAt      DateTime        @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
+  user      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   questions Question[]
   answers   Answer[]
   score     InterviewScore?
   resume    Resume?         @relation(fields: [resumeId], references: [id])
   resumeId  String?
-
-  @@index([lastPingAt], map: "idx_interviews_in_progress")
 }
 
 model Question {

@@ -11,7 +11,6 @@ export type UpdateInterviewPayload = Partial<
     | 'status'
     | 'questionStatus'
     | 'scoreStatus'
-    | 'lastPingAt'
     | 'startedAt'
     | 'finishedAt'
     | 'answerCount'
@@ -19,7 +18,6 @@ export type UpdateInterviewPayload = Partial<
   >
 >;
 
-export type PingInterviewPayload = Pick<UpdateInterviewPayload, 'lastPingAt'>;
 export type UpdateInterviewStatusPayload = Pick<
   UpdateInterviewPayload,
   'status' | 'startedAt' | 'finishedAt'

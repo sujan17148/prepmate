@@ -160,6 +160,7 @@ export default function InterviewHistory() {
                   <th>Role</th>
                   <th>Difficulty</th>
                   <th>Status</th>
+                  <th>Progress</th>
                   <th>Started</th>
                   <th className="text-right flex justify-end">Actions</th>
                 </tr>
@@ -242,6 +243,9 @@ export default function InterviewHistory() {
                             </td>
 
                             <td>{interview.startedAt ? formatDate(interview.startedAt) : '—'}</td>
+                            <td>
+                              {interview.answerCount} / {interview.questionCount}
+                            </td>
 
                             <td className="text-right">
                               <RowActionsMenu

@@ -30,6 +30,13 @@ router.get(
 );
 
 router.get(
+  '/:id',
+  verifyJwt,
+  validate({ schema: interviewIdSchema, source: 'params' }),
+  interviewControllers.getInterviewDetails,
+);
+
+router.get(
   '/:id/feedback',
   verifyJwt,
   validate({ schema: interviewIdSchema, source: 'params' }),
@@ -40,6 +47,13 @@ router.get(
   verifyJwt,
   validate({ schema: interviewIdSchema, source: 'params' }),
   interviewControllers.listInterviewQA,
+);
+
+router.post(
+  '/explain',
+  verifyJwt,
+  validate({ schema: explainInterviewQuestionSchema }),
+  interviewControllers.explainInterviewQuestion,
 );
 
 router.post(
@@ -88,13 +102,6 @@ router.delete(
   verifyJwt,
   validate({ schema: interviewIdSchema, source: 'params' }),
   interviewControllers.deleteInterview,
-);
-
-router.post(
-  '/explain',
-  verifyJwt,
-  validate({ schema: explainInterviewQuestionSchema }),
-  interviewControllers.explainInterviewQuestion,
 );
 
 export default router;

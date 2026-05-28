@@ -1,11 +1,9 @@
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { Briefcase } from 'lucide-react';
 
 interface InterviewHeaderProps {
   role: string;
-  difficulty: string;
   questionCount: number;
   answerCount: number;
   className?: string;
@@ -13,7 +11,6 @@ interface InterviewHeaderProps {
 
 export default function InterviewHeader({
   role,
-  difficulty,
   questionCount,
   answerCount,
   className = '',
@@ -31,21 +28,11 @@ export default function InterviewHeader({
           </div>
         </div>
 
-        <div className="w-px h-7 hidden md:block bg-border mx-1 shrink-0" />
-
-        <div>
-          <Badge variant="outline" className="px-4 py-1 bg-primary/10 border-0">
-            {difficulty}
-          </Badge>
-        </div>
-
-        <div className="w-px h-7 hidden md:block bg-border mx-1 shrink-0" />
-
         <div className="flex items-center gap-2.5">
           <span className="text-sm font-medium text-muted-foreground">
             Question{' '}
             <span className="font-semibold text-foreground">
-              {Math.min(answerCount + 1, questionCount)}
+              {Math.min((answerCount + 1), questionCount)}
             </span>{' '}
             of
             <span className="font-semibold text-foreground"> {questionCount}</span>

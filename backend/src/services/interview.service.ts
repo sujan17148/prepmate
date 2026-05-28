@@ -7,7 +7,7 @@ import { BadRequestError, NotFoundError, ApiError } from '../utility/apiError.js
 import Groq from 'groq-sdk';
 import { config } from '../config/config.js';
 import type { InterviewParams, ScheduleInterviewPayload } from '../types/interview.js';
-import { InterviewStatus, type Interview } from '../generated/prisma/client.js';
+import { InterviewStatus, QuestionStatus, type Interview } from '../generated/prisma/client.js';
 
 export interface ExplainQuestionPayload {
   questionText: string;
@@ -15,6 +15,28 @@ export interface ExplainQuestionPayload {
   role: string;
   difficultyLevel: string;
 }
+
+export const getInterviewDetails = async (interviewId: string) => {
+  const interview = await interviewRespository.getInterviewById(interviewId);
+  if (!interview) throw new NotFoundError('Interview not found');
+
+  if (interview.questionStatus === QuestionStatus.pending)
+    throw new ApiError('Interview scheduling failed');
+
+  if (interview.questionStatus === QuestionStatus.failed) {
+    questionService
+      .generateQuestionsInBackground(interview.id, {
+        role: interview.role,
+        summary: interview.contextSummary,
+        difficultyLevel: interview.difficultyLevel,
+        questionCount: interview.questionCount,
+      })
+      .catch((err) => {
+        console.log('failed to trigger question regeneration', err);
+      });
+  }
+  return interview;
+};
 
 export const getInterviewDashboard = async (userId: string) => {
   const stats = {
@@ -27,6 +49,7 @@ export const getInterviewDashboard = async (userId: string) => {
     interviewRespository.getInterviewSummary(userId),
     interviewRespository.listInterviews(userId, { limit: 5 }),
   ]);
+
   for (const row of summary) {
     const count = Number(row.count);
     stats.total += count;
@@ -86,7 +109,7 @@ export const scheduleInterview = async (payload: ScheduleInterviewPayload) => {
     userId,
     role,
     difficultyLevel,
-    contextSummary: summary,
+    contextSummary: JSON.stringify(summary),
     questionCount,
   };
 
@@ -103,26 +126,17 @@ export const scheduleInterview = async (payload: ScheduleInterviewPayload) => {
   return interview;
 };
 
-export const pingInterview = async (interviewId: string) => {
-  const interview = await interviewRespository.getInterviewById(interviewId);
-  if (!interview) throw new NotFoundError('Interview not found');
-  if (interview.status !== 'in_progress')
-    throw new BadRequestError(`Can't ping interview that is not in progress`);
-  await interviewRespository.updateInterivew(interviewId, { lastPingAt: new Date() });
-};
-
 export const startInterview = async (interviewId: string) => {
   const interview = await interviewRespository.getInterviewById(interviewId);
   if (!interview) throw new NotFoundError('Interview does not exist');
   if (interview.status !== 'scheduled') {
     throw new BadRequestError('Interview already started or finished');
   }
-
-  const updatedInterview = await interviewRespository.updateInterivew(interviewId, {
+  const updatedInterview = await interviewRespository.updateInterview(interviewId, {
     status: InterviewStatus.in_progress,
     startedAt: new Date(),
   });
-  pingInterview(interviewId);
+
   return updatedInterview;
 };
 
@@ -134,9 +148,12 @@ export const endInterview = async (interviewId: string) => {
     throw new BadRequestError('Only in-progress interviews can be ended');
   }
 
-  const newStatus = interview.answerCount === interview.questionCount ? 'completed' : 'abandoned';
+  const newStatus =
+    interview.answerCount === interview.questionCount
+      ? InterviewStatus.completed
+      : InterviewStatus.abandoned;
 
-  const updatedInterview = await interviewRespository.updateInterivew(interviewId, {
+  const updatedInterview = await interviewRespository.updateInterview(interviewId, {
     status: newStatus,
     finishedAt: new Date(),
   });
@@ -154,18 +171,20 @@ export const resumeInterview = async (interviewId: string) => {
   const interview = await interviewRespository.getInterviewById(interviewId);
   if (!interview) throw new NotFoundError('Interview not found');
 
-  if (interview.status === 'completed')
+  if (interview.status === InterviewStatus.completed)
     throw new BadRequestError('Completed interviewes cannot be resumed');
 
-  if (interview.status === 'in_progress')
+  if (interview.status === InterviewStatus.in_progress)
     throw new BadRequestError('Interview is already in progress');
 
-  if (interview.status === 'scheduled' || interview.status === 'abandoned') {
-    const updatedInterview = await interviewRespository.updateInterivew(interviewId, {
+  if (
+    interview.status === InterviewStatus.scheduled ||
+    interview.status === InterviewStatus.abandoned
+  ) {
+    const updatedInterview = await interviewRespository.updateInterview(interviewId, {
       status: InterviewStatus.in_progress,
       startedAt: new Date(),
     });
-    pingInterview(interviewId);
     return updatedInterview;
   }
 };
@@ -173,13 +192,16 @@ export const resumeInterview = async (interviewId: string) => {
 export const retakeInterview = async (interviewId: string) => {
   const interview = await interviewRespository.getInterviewById(interviewId);
   if (!interview) throw new NotFoundError('Interview not found');
-  if (interview.status === 'in_progress')
+  if (interview.status === InterviewStatus.in_progress)
     throw new BadRequestError('Interview is already in progress');
-  if (interview.status === 'scheduled') throw new BadRequestError('Interview has not started yet');
-  if (interview.status === 'completed' || interview.status === 'abandoned') {
-    await answerRespository.deleteAnswers(interviewId);
-    const updatedInterview = await interviewRespository.resetInterview(interviewId);
-    pingInterview(interviewId);
+  if (interview.status === InterviewStatus.scheduled)
+    throw new BadRequestError('Interview has not started yet');
+  if (
+    interview.status === InterviewStatus.completed ||
+    interview.status === InterviewStatus.abandoned
+  ) {
+    const [, , updatedInterview] = await interviewRespository.resetInterview(interviewId);
+    if (!updatedInterview) throw new NotFoundError('Interview not found');
     return updatedInterview;
   }
 };

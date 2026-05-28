@@ -10,5 +10,8 @@ export const intertManyQuestions = async (questions: CreateInterviewQuestionPayl
 };
 
 export const listInterviewQuestions = async (interviewId: string) => {
-  return prismaClient.question.findMany({ where: { interviewId } });
+  return prismaClient.question.findMany({
+    where: { interviewId },
+    orderBy: { questionOrder: 'asc' },
+  });
 };

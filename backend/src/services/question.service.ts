@@ -2,16 +2,9 @@ import { config } from '../config/config.js';
 import Groq from 'groq-sdk';
 import * as questionRepository from '../repository/question.repository.js';
 import * as interviewRepository from '../repository/interview.repository.js';
-import {
-  ApiError,
-  BadRequestError,
-  NotFoundError,
-  UnprocessableError,
-} from '../utility/apiError.js';
+import { ApiError, BadRequestError, NotFoundError } from '../utility/apiError.js';
 import { QuestionStatus } from '../generated/prisma/enums.js';
 import type { ResumeSummary } from '../types/resume.js';
-import { getResumeSummary } from '../repository/resume.repository.js';
-import { parseResumeSummary } from '../zodSchema/resume.schema.js';
 
 export interface GenerateQuestionsPayload {
   summary: string | ResumeSummary;
@@ -28,8 +21,13 @@ const getStatusMessage = (status: QuestionStatus): string =>
     pending: 'Questions not yet generated',
   })[status] || 'Unknown status';
 
+export const listInterviewQuestions = async (interviewId: string) => {
+  const questions = await questionRepository.listInterviewQuestions(interviewId);
+  return questions;
+};
+
 export const changeQuestionStatus = async (interviewId: string, questionStatus: QuestionStatus) => {
-  const updated = await interviewRepository.updateInterivew(interviewId, { questionStatus });
+  const updated = await interviewRepository.updateInterview(interviewId, { questionStatus });
   if (!updated) {
     throw new NotFoundError('Interview not found');
   }
@@ -135,7 +133,7 @@ export const generateAndSaveQuestions = async (
   );
 
   await questionRepository.intertManyQuestions(questionPayloads);
-  await interviewRepository.updateInterivew(interviewId, {
+  await interviewRepository.updateInterview(interviewId, {
     questionCount: finalQuestions.length,
   });
 };
@@ -145,7 +143,7 @@ export const generateQuestionsInBackground = async (
   { role, summary, difficultyLevel, questionCount }: GenerateQuestionsPayload,
 ) => {
   try {
-    await interviewRepository.updateInterivew(interviewId, {
+    await interviewRepository.updateInterview(interviewId, {
       questionStatus: QuestionStatus.generating,
     });
 
@@ -155,12 +153,12 @@ export const generateQuestionsInBackground = async (
       difficultyLevel,
       questionCount,
     });
-    await interviewRepository.updateInterivew(interviewId, {
+    await interviewRepository.updateInterview(interviewId, {
       questionStatus: QuestionStatus.ready,
     });
   } catch (err) {
     console.log('error in background save : ', err);
-    await interviewRepository.updateInterivew(interviewId, {
+    await interviewRepository.updateInterview(interviewId, {
       questionStatus: QuestionStatus.failed,
     });
   }
