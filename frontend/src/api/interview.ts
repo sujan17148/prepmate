@@ -45,59 +45,7 @@ export const getInterviewDetails = async (interviewId: string): Promise<Intervie
   return mapApiResponse(data);
 };
 
-export interface UserAnswer {
-  interviewId: string;
-  questionId: string;
-  questionOrder: number;
-  answerText: string;
-}
-
-export interface UpdatedInterviewResponse {
-  id: string;
-  status: InterviewStatus;
-  answerCount: number;
-}
-
-export const saveAnswer = async (userAnswer: UserAnswer): Promise<UpdatedInterviewResponse> => {
-  const { data } = await apiClient.post<ApiResponse<UpdatedInterviewResponse>>(
-    `/answers/save`,
-    userAnswer,
-  );
-  return mapApiResponse(data);
-};
-
-export const endInterview = async (interviewId: string): Promise<UpdatedInterviewResponse> => {
-  const { data } = await apiClient.patch<ApiResponse<UpdatedInterviewResponse>>(
-    `/interview/${interviewId}/end`,
-  );
-  return mapApiResponse(data);
-};
-
-export const startInterview = async (interviewId: string): Promise<UpdatedInterviewResponse> => {
-  const { data } = await apiClient.patch<ApiResponse<UpdatedInterviewResponse>>(
-    `/interview/${interviewId}/start`,
-  );
-  return mapApiResponse(data);
-};
-
-export const resumeInterview = async (interviewId: string): Promise<UpdatedInterviewResponse> => {
-  const { data } = await apiClient.patch<ApiResponse<UpdatedInterviewResponse>>(
-    `/interview/${interviewId}/resume`,
-  );
-  return mapApiResponse(data);
-};
-
-export const retakeInterview = async (interviewId: string): Promise<UpdatedInterviewResponse> => {
-  const { data } = await apiClient.patch<ApiResponse<UpdatedInterviewResponse>>(
-    `/interview/${interviewId}/retake`,
-  );
-  return mapApiResponse(data);
-};
-
 export const deleteInterview = async (interviewId: string) => {
   await apiClient.delete(`/interview/${interviewId}`);
 };
 
-export const pingInterview = async (interviewId: string) => {
-  await apiClient.post(`/interview/${interviewId}/ping`);
-};
