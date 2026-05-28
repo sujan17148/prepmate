@@ -200,7 +200,7 @@ export const retakeInterview = async (interviewId: string) => {
     interview.status === InterviewStatus.completed ||
     interview.status === InterviewStatus.abandoned
   ) {
-    const [, , updatedInterview] = await interviewRespository.resetInterview(interviewId);
+    const [, , updatedInterview] = await interviewRespository.retakeInterview(interviewId);
     if (!updatedInterview) throw new NotFoundError('Interview not found');
     return updatedInterview;
   }

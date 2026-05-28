@@ -86,29 +86,6 @@ export const getInterviewSummary = async (userId: string) => {
   );
 };
 
-// export const getInterviewSummary = async (userId) => {
-//   const query = `
-//    SELECT
-//   i.status,
-//   COUNT(i.id) AS count,
-//   ROUND(
-//     AVG(
-//       CASE
-//         WHEN i.status = 'completed'
-//         THEN s.overall_score
-//       END
-//     )::numeric,
-//     2
-//   ) AS average_score
-//   FROM interviews i
-//   LEFT JOIN interview_scores s ON s.interview_id = i.id
-//   WHERE i.user_id = $1
-//     GROUP BY i.status
-//   `;
-//   const { rows } = await pool.query(query, [userId]);
-//   return rows.map(mapInterviewSummary);
-// };
-
 export const updateInterview = async (interviewId: string, data: UpdateInterviewPayload) => {
   return prismaClient.interview.update({
     where: { id: interviewId },
@@ -123,7 +100,7 @@ export const incrementAnswerCount = async (interviewId: string) => {
   });
 };
 
-export const resetInterview = async (interviewId: string) => {
+export const retakeInterview = async (interviewId: string) => {
   return prismaClient.$transaction([
     prismaClient.answer.deleteMany({ where: { interviewId } }),
     prismaClient.interviewScore.deleteMany({ where: { interviewId } }),
@@ -164,28 +141,5 @@ export const abandonInterview = async (interviewId: string) => {
       status: InterviewStatus.abandoned,
       finishedAt: new Date(),
     },
-  });
-};
-
-export const abandonStaleInterviewsForUser = async (userId: string) => {
-  const inProgressCount = await prismaClient.interview.count({
-    where: {
-      userId,
-      status: InterviewStatus.in_progress,
-    },
-  });
-
-  if (inProgressCount === 0) return;
-
-  // const fiveMinuteAgo = new Date(Date.now() - 5 * 60 * 1000);
-    const fiveMinuteAgo = new Date(Date.now() -  1000);
-
-  return prismaClient.interview.updateMany({
-    where: {
-      userId,
-      status: InterviewStatus.in_progress,
-      updatedAt: { lt: fiveMinuteAgo },
-    },
-    data: { status: InterviewStatus.abandoned },
   });
 };

@@ -85,69 +85,6 @@ export const scheduleInterview = asyncHandler(
   },
 );
 
-export const startInterview = asyncHandler(
-  async (req: TypedRequest<unknown, InterviewIdPayload>, res: Response) => {
-    const interviewId = req.params.id;
-    const updatedInterview = await interviewService.startInterview(interviewId);
-    return sendApiResponse({
-      statusCode: 200,
-      message: 'Interview started successfully',
-      data: updatedInterview,
-      res,
-    });
-  },
-);
-
-export const endInterview = asyncHandler(
-  async (req: TypedRequest<unknown, InterviewIdPayload>, res: Response) => {
-    const interviewId = req.params.id;
-    const updatedInterview = await interviewService.endInterview(interviewId);
-
-    return sendApiResponse({
-      statusCode: 200,
-      message: `Interview ${updatedInterview.status}`,
-      data: updatedInterview,
-      res,
-    });
-  },
-);
-
-export const resumeInterview = asyncHandler(
-  async (req: TypedRequest<unknown, InterviewIdPayload>, res: Response) => {
-    const interviewId = req.params.id;
-    const updatedInterview = await interviewService.resumeInterview(interviewId);
-    return sendApiResponse({
-      statusCode: 200,
-      message: 'Interview resumed successfully',
-      data: updatedInterview,
-      res,
-    });
-  },
-);
-export const retakeInterview = asyncHandler(
-  async (req: TypedRequest<unknown, InterviewIdPayload>, res: Response) => {
-    const interviewId = req.params.id;
-    const updatedInterview = await interviewService.retakeInterview(interviewId);
-    return sendApiResponse({
-      statusCode: 200,
-      message: 'Interview reset successfully',
-      data: updatedInterview,
-      res,
-    });
-  },
-);
-
-export const pingInterview = asyncHandler(
-  async (req: TypedRequest<unknown, InterviewIdPayload>, res: Response) => {
-    const interviewId = req.params.id;
-    return sendApiResponse({
-      statusCode: 200,
-      message: 'pinged successfully',
-      res,
-    });
-  },
-);
-
 export const deleteInterview = asyncHandler(
   async (req: TypedRequest<unknown, InterviewIdPayload>, res: Response) => {
     const interviewId = req.params.id;
