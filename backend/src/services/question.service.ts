@@ -95,6 +95,7 @@ If you cannot comply, return an empty JSON array: []
 
       let text = response.choices[0]?.message?.content?.trim();
       if (!text) throw new ApiError('Empty response from Groq');
+
       const jsonMatch = text.match(/\[[\s\S]*?\]/);
       if (jsonMatch) text = jsonMatch[0];
       const rawQuestions = JSON.parse(text);

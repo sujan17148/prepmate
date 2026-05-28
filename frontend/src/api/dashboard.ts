@@ -60,7 +60,5 @@ export const listInterviews = async ({
   const { data } = await apiClient.get<RawPaginatedResponse<Interview>>(`/interview`, {
     params,
   });
-  console.log(data);
-
   return mapPaginatedResponse(data);
 };
