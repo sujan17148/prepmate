@@ -42,30 +42,26 @@ export const sendAudioMessage = (payload: ReplyPayload) => {
 };
 
 export const onReceiveAudio = (callback: (data: ReceiveAudioResponse) => void) => {
+  socket.off(INTERVIEW_EVENTS.SPEAK);
   socket.on(INTERVIEW_EVENTS.SPEAK, callback);
 };
 
-export const offReceiveAudio = () => {
-  socket.off(INTERVIEW_EVENTS.SPEAK);
-};
-
-export const onInterviewError = (callback: (data: SocketErrorResponse) => void) => {
-  socket.on(INTERVIEW_EVENTS.ERROR, callback);
-};
-
-export const offInterviewError = () => {
-  socket.off(INTERVIEW_EVENTS.ERROR);
-};
-
 export const onInterviewComplete = (callback: (data: CompleteInterviewResponse) => void) => {
+  socket.off(INTERVIEW_EVENTS.COMPLETE);
   socket.on(INTERVIEW_EVENTS.COMPLETE, callback);
 };
 
-export const offInterviewComplete = () => {
-  socket.off(INTERVIEW_EVENTS.COMPLETE);
+export const onInterviewError = (callback: (data: SocketErrorResponse) => void) => {
+  socket.off(INTERVIEW_EVENTS.ERROR);
+  socket.on(INTERVIEW_EVENTS.ERROR, callback);
 };
 
 export const endInterviewSocket = (interviewId: string) => {
   socket.emit(INTERVIEW_EVENTS.LEAVE, interviewId);
-  socket.disconnect();
+};
+
+export const offAllInterviewListeners = () => {
+  socket.off(INTERVIEW_EVENTS.SPEAK);
+  socket.off(INTERVIEW_EVENTS.COMPLETE);
+  socket.off(INTERVIEW_EVENTS.ERROR);
 };

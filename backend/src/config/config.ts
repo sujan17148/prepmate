@@ -20,4 +20,5 @@ export const config = {
   groqApiKey: requireEnv('GROQ_API_KEY'),
   isProduction: process.env.NODE_ENV === 'production',
   demoAccounts: (process.env.DEMO_ACCOUNTS ?? '').split(',').filter(Boolean),
+  interviewCompleteAudioUrl: requireEnv('INTERVIEW_COMPLETE_AUDIO_URL'),
 };

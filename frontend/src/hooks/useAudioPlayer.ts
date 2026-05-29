@@ -46,6 +46,28 @@ export const useAudioPlayer = ({ setError, setStatus }: UseAudioOptions) => {
     [getAudioContext, setError, setStatus],
   );
 
+  const playUrl = useCallback(
+    async (audioUrl: string, onEnd?: () => void, onError?: () => void) => {
+      try {
+        if (!audioUrl) {
+          onEnd?.();
+          return;
+        }
+        const audio = new Audio(audioUrl);
+        audio.onended = () => onEnd?.();
+        audio.onerror = () => {
+          console.error('Error playing url');
+          onError?.();
+        };
+        await audio.play();
+      } catch {
+        console.error('Error playing url');
+        onError?.();
+      }
+    },
+    [],
+  );
+
   const stop = useCallback(() => {
     if (sourceRef.current) {
       sourceRef.current.onended = null;
@@ -65,5 +87,5 @@ export const useAudioPlayer = ({ setError, setStatus }: UseAudioOptions) => {
     audioContextRef.current = null;
   }, []);
 
-  return { play, stop, cleanup };
+  return { play, stop, cleanup, playUrl };
 };

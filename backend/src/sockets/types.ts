@@ -35,7 +35,7 @@ export interface ReplyPayload {
 
 export interface CompleteInterviewPayload {
   interviewId: string;
-  blob: Buffer;
+  audioUrl: string;
 }
 
 export const emitSocketError = (socket: Socket, event: string, message: string) => {

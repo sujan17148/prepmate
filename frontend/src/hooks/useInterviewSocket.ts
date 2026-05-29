@@ -4,13 +4,12 @@ import { useAudioRecorder } from './useAudioRecorder';
 import {
   endInterviewSocket,
   initSocket,
-  offInterviewComplete,
-  offInterviewError,
-  offReceiveAudio,
+  offAllInterviewListeners,
   onInterviewComplete,
   onInterviewError,
   onReceiveAudio,
   sendAudioMessage,
+  socket,
 } from '@/services/socketClient';
 import {
   INTERVIEW_EVENTS,
@@ -58,9 +57,11 @@ export const useInterviewSocket = ({ interviewId }: UseInterviewSocketOptions) =
 
   const {
     play,
+    playUrl,
     stop: stopPlayer,
     cleanup: cleanupPlayer,
   } = useAudioPlayer({ setError, setStatus });
+
   const {
     startRecording,
     stopRecording,
@@ -72,19 +73,17 @@ export const useInterviewSocket = ({ interviewId }: UseInterviewSocketOptions) =
     interviewIdRef.current = interviewId;
   }, [interviewId]);
 
-  // ── end ────────────────────────────────────────────────────────────
 
   const end = useCallback(() => {
     isEndedRef.current = true;
     stopPlayer();
     stopRecording();
-    offReceiveAudio();
+    offAllInterviewListeners();
     setStatus('ending');
     endInterviewSocket(interviewIdRef.current);
     updateInterviewCache({ status: 'abandoned' });
   }, [stopPlayer, stopRecording, updateInterviewCache]);
 
-  // ── handlers ──────────────────────────────────────────────────────
 
   const handleAudioReceived = useCallback(
     ({ blob, questionId, answerCount }: ReceiveAudioResponse) => {
@@ -107,52 +106,47 @@ export const useInterviewSocket = ({ interviewId }: UseInterviewSocketOptions) =
             () => end(),
           );
         },
-        () => end(), // play error → end
+        () => end(),
       );
     },
     [play, startRecording, end, updateInterviewCache],
   );
 
-  // on complete event received
   const handleInterviewComplete = useCallback(
-    ({ blob }: CompleteInterviewResponse) => {
+    ({ audioUrl }: CompleteInterviewResponse) => {
+      stopPlayer();
+      stopRecording();
+      offAllInterviewListeners();
       updateInterviewCache({ status: 'completed' });
       setStatus('speaking');
-      play(
-        blob,
-        () => {
-          navigate(`/interview/${interviewIdRef.current}/feedback`);
-        },
-        () => navigate(`/interview/${interviewIdRef.current}/feedback`), // play error → still navigate, interview is already completed
+      playUrl(
+        audioUrl,
+        () => navigate(`/interview/${interviewIdRef.current}/feedback`),
+        () => navigate(`/interview/${interviewIdRef.current}/feedback`),
       );
     },
-    [play, navigate, updateInterviewCache],
+    [playUrl, stopPlayer, stopRecording, navigate, updateInterviewCache],
   );
 
   const handleError = useCallback(
     ({ message }: { message: string }) => {
       setError(message ?? 'Something went wrong');
-      setStatus('idle');
-      stopRecording();
+      isEndedRef.current = true;
       stopPlayer();
+      stopRecording();
+      offAllInterviewListeners();
+      setStatus('idle');
       updateInterviewCache({ status: 'abandoned' });
+      socket.disconnect();
     },
-    [stopRecording, stopPlayer, updateInterviewCache],
+    [stopPlayer, stopRecording, updateInterviewCache],
   );
 
-  // ── socket listeners ───────────────────────────────────────────────
-
-  useEffect(() => {
+  const registerListeners = useCallback(() => {
+    onReceiveAudio(handleAudioReceived);
     onInterviewComplete(handleInterviewComplete);
     onInterviewError(handleError);
-
-    return () => {
-      offInterviewComplete();
-      offInterviewError();
-    };
-  }, [handleInterviewComplete, handleError]);
-
-  // ── connect ────────────────────────────────────────────────────────
+  }, [handleAudioReceived, handleInterviewComplete, handleError]);
 
   const connect = useCallback(
     async (action: InterviewAction) => {
@@ -160,9 +154,7 @@ export const useInterviewSocket = ({ interviewId }: UseInterviewSocketOptions) =
       try {
         setStatus('connecting');
         await initSocket({ action, interviewId: interviewIdRef.current });
-        onReceiveAudio(handleAudioReceived);
-        onInterviewComplete(handleInterviewComplete);
-        onInterviewError(handleError);
+        registerListeners();
 
         if (action === INTERVIEW_EVENTS.JOIN || action === INTERVIEW_EVENTS.RESUME) {
           updateInterviewCache({ status: 'in_progress' });
@@ -174,24 +166,22 @@ export const useInterviewSocket = ({ interviewId }: UseInterviewSocketOptions) =
         setStatus('idle');
       }
     },
-    [handleAudioReceived, handleInterviewComplete, handleError, updateInterviewCache],
+    [registerListeners, updateInterviewCache],
   );
 
   const start = useCallback(() => connect(INTERVIEW_EVENTS.JOIN), [connect]);
   const resume = useCallback(() => connect(INTERVIEW_EVENTS.RESUME), [connect]);
   const retake = useCallback(() => connect(INTERVIEW_EVENTS.RETAKE), [connect]);
 
-  // ── cleanup on unmount ─────────────────────────────────────────────
 
-  useEffect(() => {
-    return () => {
-      offReceiveAudio();
-      offInterviewComplete();
-      offInterviewError();
-      cleanupPlayer();
-      cleanupRecorder();
-    };
-  }, [cleanupPlayer, cleanupRecorder]);
+   useEffect(() => {
+     return () => {
+       offAllInterviewListeners();
+       cleanupPlayer();
+       cleanupRecorder();
+       socket.disconnect();
+     };
+   }, [cleanupPlayer, cleanupRecorder]);
 
   return { start, resume, retake, end, status, error, setError };
 };

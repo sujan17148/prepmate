@@ -37,7 +37,7 @@ export interface ReceiveAudioResponse {
 
 export interface CompleteInterviewResponse {
   interviewId: string;
-  blob: ArrayBuffer;
+  audioUrl: string;
 }
 
 export interface ReplyPayload {

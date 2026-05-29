@@ -21,6 +21,7 @@ import {
   checkInterviewAccess,
   incrementAnswerCount,
 } from '../repository/interview.repository.js';
+import { config } from '../config/config.js';
 
 const MIN_BLOB_SIZE = 100000; // bytes — anything under 100kb is basically silence
 
@@ -126,13 +127,11 @@ const handleCompleteInterview = async (socket: Socket, interviewId: string) => {
   try {
     await endInterview(interviewId);
 
-    const audioBuffer = await getBuffer(
-      'Thank you for completing the interview. We will review your responses and get back to you shortly.',
-    );
+    const audioUrl = config.interviewCompleteAudioUrl;
 
     emitSocketResponse<CompleteInterviewPayload>(socket, INTERVIEW_EVENTS.COMPLETE, {
       interviewId,
-      blob: audioBuffer,
+      audioUrl,
     });
   } catch (err) {
     console.error('Complete interview error:', err);
@@ -234,7 +233,7 @@ const handleLeaveInterview = (socket: Socket) => {
     } catch (err) {
       console.error('Leave error:', err);
     } finally {
-      await socket.leave(interviewId);
+      socket.disconnect();
     }
   };
 };
