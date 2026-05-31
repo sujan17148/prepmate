@@ -28,6 +28,8 @@ export interface ResumeAnalysis {
   missingKeywords: MissingKeyword[];
   feedback: string[];
   nextSteps: string[];
+  coverageScore: number;
+  jaccardScore: number;
 }
 
 export const analyseResumeSkillGap = async (

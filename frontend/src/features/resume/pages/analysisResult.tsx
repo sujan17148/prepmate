@@ -2,6 +2,7 @@ import { getLastResumeAnalysis } from '@/api/resume';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import MetricsCard from '@/components/ui/metricsCard';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RoleSummaryCard } from '@/features/components/role-summary-card';
 import { ScoreRing } from '@/features/components/scoreRing';
@@ -9,7 +10,7 @@ import { CenteredLoader, ErrorState } from '@/features/interview/components/inte
 import { APP_QUERY_KEYS } from '@/lib/queryKeys';
 import { getScoreBadgeMatch } from '@/utility/getScoreBadgeText';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronLeft, FileText } from 'lucide-react';
+import { BadgeCheck, ChevronLeft, FileText, GitCompare } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 export default function ResumeAnalysisResult() {
@@ -41,10 +42,10 @@ export default function ResumeAnalysisResult() {
   const matchingRatio = totalKeywords ? analysis.matchingKeywords.length / totalKeywords : 0;
 
   return (
-    <div className="max-w-5xl mx-auto py-5 space-y-5 px-4">
+    <div className="max-w-5xl mx-auto space-y-5 p-4">
       <section>
         <h1 className="text-2xl font-display font-bold">Resume Analysis Result</h1>
-        <p className="text-muted-foreground mt-1">
+        <p className="text-muted-foreground">
           Overview of how your resume matches the job description and suggested improvements.
         </p>
       </section>
@@ -53,31 +54,48 @@ export default function ResumeAnalysisResult() {
         primaryRole={analysis.primaryRole}
         yearsOfExperience={analysis.totalExperienceYears}
       />
+      <div className="grid grid-cols-1 md:grid-cols-3 items-center gap-5">
+        <MetricsCard
+          title="Keyword Coverage"
+          description="Required keywords matched"
+          value={`${(analysis.coverageScore * 10).toFixed(1)}`}
+          icon={BadgeCheck}
+          className="h-fit"
+          iconClass="bg-emerald-500/20 text-emerald-700"
+        />
+        <ScoreRing
+          score={analysis.overallMatch}
+          scoreText={getScoreBadgeMatch(analysis.overallMatch)}
+        />
+        <MetricsCard
+          title="Jaccard Similarity"
+          description="Resume–JD vocabulary overlap"
+          value={`${(analysis.jaccardScore * 10).toFixed(1)}`}
+          icon={GitCompare}
+          className="h-fit"
+          iconClass="bg-blue-500/20 text-blue-700"
+        />
+      </div>
 
       <Card>
-        <CardHeader>
-          <ScoreRing
-            score={analysis.overallMatch}
-            scoreText={getScoreBadgeMatch(analysis.overallMatch)}
-            className="shadow-none border-none"
-          />
-        </CardHeader>
         <CardContent>
-          <h3 className="font-bold text-lg mb-3">Keyword Analysis</h3>
+          <h3 className="font-bold text-lg mb-2">Keyword Analysis</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 relative">
             <div className="space-y-2">
-              <h3 className="font-semibold">Matching Keywords</h3>
+              <h3 className="font-semibold">
+                Matching Keywords ({analysis.matchingKeywords.length})
+              </h3>
               <div className="flex flex-wrap gap-2">
                 {analysis.matchingKeywords.length > 0 ? (
                   analysis.matchingKeywords.map((kw) => (
                     <Badge
                       key={kw.keyword}
-                      variant={
+                      className={
                         kw.strength === 'strong'
-                          ? 'default'
+                          ? 'bg-primary text-primary-foreground'
                           : kw.strength === 'partial'
-                            ? 'secondary'
-                            : 'destructive'
+                            ? 'bg-primary/60 text-primary-foreground'
+                            : 'border border-primary/30 bg-transparent text-primary'
                       }
                     >
                       {kw.keyword}
@@ -95,15 +113,21 @@ export default function ResumeAnalysisResult() {
 
             <div className="hidden md:block h-12 w-px bg-border absolute top-1/2 left-1/2 -translate-1/2" />
 
-            <div className="space-y-2 pl-5">
-              <h3 className="font-semibold text-lg">Missing Keywords</h3>
+            <div className="space-y-2 md:pl-5">
+              <h3 className="font-semibold text-lg">
+                Missing Keywords ({analysis.missingKeywords.length})
+              </h3>
 
               <div className="flex flex-wrap gap-2">
                 {analysis.missingKeywords.length > 0 ? (
                   analysis.missingKeywords.map((kw) => (
                     <Badge
                       key={kw.keyword}
-                      variant={kw.priority === 'required' ? 'destructive' : 'secondary'}
+                      className={
+                        kw.priority === 'required'
+                          ? 'bg-destructive/90 text-destructive-foreground'
+                          : 'bg-destructive/15 text-destructive'
+                      }
                     >
                       {kw.keyword}
                     </Badge>
@@ -138,7 +162,9 @@ export default function ResumeAnalysisResult() {
             <TabsContent value="feedback">
               <ul className="list-disc pl-5 space-y-2">
                 {analysis.feedback.map((f, idx) => (
-                  <li key={idx} className='max-w-2xl'>{f}</li>
+                  <li key={idx} className="max-w-2xl">
+                    {f}
+                  </li>
                 ))}
               </ul>
             </TabsContent>
@@ -146,7 +172,9 @@ export default function ResumeAnalysisResult() {
             <TabsContent value="suggestions">
               <ul className="list-disc pl-5 space-y-2">
                 {analysis.nextSteps.map((s, idx) => (
-                  <li key={idx} className='max-w-2xl'>{s}</li>
+                  <li key={idx} className="max-w-2xl">
+                    {s}
+                  </li>
                 ))}
               </ul>
             </TabsContent>
