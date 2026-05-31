@@ -8,9 +8,7 @@ All API responses follow a standard structure:
 ```json
 {
   "message": "string",
-  "data": {
-    // response payload
-  }
+  "data": {}
 }
 ```
 
@@ -110,9 +108,7 @@ _Public route_
 
 ### 3. Get Current User
 **GET** `/auth/me`  
-_Protected route_  
-**Headers**:  
-`Authorization: Bearer <accessToken>`
+_Protected route_
 
 **Response**:
 ```json
@@ -135,9 +131,6 @@ _Protected route_
 ### 4. Refresh Access Token
 **POST** `/auth/token/refresh`  
 _Uses refresh token cookie_
-
-**Request**:  
-_No body required_
 
 **Response**:
 ```json
@@ -254,91 +247,7 @@ _Protected route_
 
 ## Resume APIs (Authentication Required)
 
-### 1. Analyse Resume Skill Gap
-**POST** `/resume/analysis`  
-_Protected route_  
-_Supports file upload or existing resume_
-
-**Request (FormData)**:
-```json
-{
-  "resumeId": "string",  
-  "resume": "File",  
-  "jobDescription": "string"
-}
-```
-
-**Response**:
-```json
-{
-  "message": "Resume analysis completed successfully",
-  "data": {
-    "primaryRole": "string",
-    "totalExperienceYears": number,
-    "overallMatch": number,
-    "matchingKeywords": [
-      {
-        "keyword": "string",
-        "strength": "strong | partial | weak"
-      }
-    ],
-    "missingKeywords": [
-      {
-        "keyword": "string",
-        "priority": "required | preferred"
-      }
-    ],
-    "feedback": [
-      "string"
-    ],
-    "nextSteps": [
-      "string"
-    ]
-  }
-}
-```
-
----
-
-### 2. Get Last Resume Analysis
-**GET** `/resume/last-analysis`  
-_Protected route_
-
-**Response**:
-```json
-{
-  "message": "Last resume analysis fetched successfully",
-  "data": {
-    "primaryRole": "string",
-    "totalExperienceYears": number,
-    "overallMatch": number,
-    "matchingKeywords": [
-      {
-        "keyword": "string",
-        "strength": "strong | partial | weak"
-      }
-    ],
-    "missingKeywords": [
-      {
-        "keyword": "string",
-        "priority": "required | preferred"
-      }
-    ],
-    "feedback": [
-      "string"
-    ],
-    "nextSteps": [
-      "string"
-    ]
-  }
-}
-```
-
----
-
-## Interview APIs (Authentication Required)
-
-### 1. Fetch User Resumes
+### 1. List Resumes
 **GET** `/resume`  
 _Protected route_
 
@@ -360,16 +269,119 @@ _Protected route_
 
 ---
 
-### 2. Schedule Interview
+### 2. Upload Resume
+**POST** `/resume/upload`  
+_Protected route_  
+**Request (FormData)**:  
+`resume: File`
+
+**Response**:
+```json
+{
+  "message": "Resume uploaded successfully",
+  "data": {
+    "id": "string",
+    "userId": "string",
+    "originalName": "string",
+    "size": number,
+    "summary": "string"
+  }
+}
+```
+
+---
+
+### 3. Analyse Resume Skill Gap
+**POST** `/resume/analysis`  
+_Protected route_  
+_Supports file upload or existing resume_
+
+**Request (FormData)**:
+```json
+{
+  "resumeId": "string",
+  "resume": "File",
+  "jobDescription": "string"
+}
+```
+
+**Response**:
+```json
+{
+  "message": "Resume analysis completed successfully",
+  "data": {
+    "primaryRole": "string",
+    "totalExperienceYears": number,
+    "overallMatch": number,
+    "coverageScore": number,
+    "jaccardScore": number,
+    "matchingKeywords": [
+      {
+        "keyword": "string",
+        "strength": "strong | partial | weak"
+      }
+    ],
+    "missingKeywords": [
+      {
+        "keyword": "string",
+        "priority": "required | preferred"
+      }
+    ],
+    "feedback": ["string"],
+    "nextSteps": ["string"]
+  }
+}
+```
+
+---
+
+### 4. Get Last Resume Analysis
+**GET** `/resume/last-analysis`  
+_Protected route_
+
+**Response**:
+```json
+{
+  "message": "Last resume analysis fetched successfully",
+  "data": {
+    "primaryRole": "string",
+    "totalExperienceYears": number,
+    "overallMatch": number,
+    "coverageScore": number,
+    "jaccardScore": number,
+    "matchingKeywords": [
+      {
+        "keyword": "string",
+        "strength": "strong | partial | weak"
+      }
+    ],
+    "missingKeywords": [
+      {
+        "keyword": "string",
+        "priority": "required | preferred"
+      }
+    ],
+    "feedback": ["string"],
+    "nextSteps": ["string"]
+  }
+}
+```
+
+---
+
+## Interview APIs (Authentication Required)
+
+### 1. Schedule Interview
 **POST** `/interview/schedule`  
 _Protected route_  
-_Accepts file, resumeId, or job description_
+_Rate limited: 1 new interview per day_  
+_Accepts file upload, resumeId, or job description_
 
 **Request (FormData)**:
 ```json
 {
   "role": "string",
-  "difficultyLevel": "string",
+  "difficultyLevel": "easy | medium | hard",
   "questionCount": number,
   "resumeId": "string",
   "resume": "File",
@@ -384,183 +396,47 @@ _Accepts file, resumeId, or job description_
   "data": {
     "id": "string",
     "userId": "string",
-    "summarySnapshot": "string",
     "role": "string",
-    "difficultyLevel": "string"
+    "difficultyLevel": "easy | medium | hard",
+    "status": "scheduled",
+    "questionStatus": "pending | generating | ready | failed",
+    "answerCount": number,
+    "questionCount": number,
+    "startedAt": null,
+    "finishedAt": null
   }
 }
 ```
 
 ---
 
-### 3. Get Interview Questions
-**GET** `/questions/:interviewId`  
+### 2. Get Interview Details
+**GET** `/interview/:id`  
 _Protected route_
 
 **Response**:
 ```json
 {
-  "message": "Questions fetched successfully",
-  "data": {
-    "interview": {
-      "id": "string",
-      "userId": "string",
-      "role": "string",
-      "difficultyLevel": "easy | medium | hard",
-      "status": "scheduled | in_progress | abandoned | completed",
-      "questionStatus": "ready | generating | pending | failed",
-      "answerCount": number,
-      "questionCount": number,
-      "startedAt": "string | null",
-      "finishedAt": "string | null",
-      "overallScore": number | null
-    },
-    "questions": [
-      {
-        "id": "string",
-        "interviewId": "string",
-        "questionText": "string",
-        "questionOrder": number
-      }
-    ]
-  }
-}
-```
-
----
-
-### 4. Save Answer
-**POST** `/answers/save`  
-_Protected route_
-
-**Request**:
-```json
-{
-  "interviewId": "string",
-  "questionId": "string",
-  "questionOrder": number,
-  "answer": "string"
-}
-```
-
-**Response**:
-```json
-{
-  "message": "Answer saved successfully",
+  "message": "Interview fetched successfully",
   "data": {
     "id": "string",
-    "status": "in_progress | completed | abandoned",
-    "answerCount": number
+    "userId": "string",
+    "role": "string",
+    "difficultyLevel": "easy | medium | hard",
+    "status": "scheduled | in_progress | abandoned | completed",
+    "questionStatus": "ready | generating | pending | failed",
+    "answerCount": number,
+    "questionCount": number,
+    "startedAt": "string | null",
+    "finishedAt": "string | null",
+    "overallScore": "number | null"
   }
 }
 ```
 
 ---
 
-### 5. Start Interview
-**PATCH** `/interview/:id/start`  
-_Protected route_
-
-**Response**:
-```json
-{
-  "message": "Interview started",
-  "data": {
-    "id": "string",
-    "status": "in_progress",
-    "answerCount": number
-  }
-}
-```
-
----
-
-### 6. End Interview
-**PATCH** `/interview/:id/end`  
-_Protected route_
-
-**Response**:
-```json
-{
-  "message": "Interview completed | abandoned",
-  "data": {
-    "id": "string",
-    "status": "completed | abandoned",
-    "answerCount": number
-  }
-}
-```
-
----
-
-### 7. Resume Interview
-**PATCH** `/interview/:id/resume`  
-_Protected route_
-
-**Response**:
-```json
-{
-  "message": "Interview resumed successfully",
-  "data": {
-    "id": "string",
-    "status": "in_progress",
-    "answerCount": number
-  }
-}
-```
-
----
-
-### 8. Retake Interview
-**PATCH** `/interview/:id/retake`  
-_Protected route_
-
-**Response**:
-```json
-{
-  "message": "Interview reset successfully",
-  "data": {
-    "id": "string",
-    "status": "in_progress | scheduled",
-    "answerCount": number
-  }
-}
-```
-
----
-
-### 9. Ping Interview (heartbeat)
-**POST** `/interview/:id/ping`  
-_Protected route_  
-_Used for activity tracking_
-
-**Response**:
-```json
-{
-  "message": "Ping successful",
-  "data": null
-}
-```
-
----
-
-### 10. Delete Interview
-**DELETE** `/interview/:id`  
-_Protected route_
-
-**Response**:
-```json
-{
-  "message": "Interview deleted successfully",
-  "data": null
-}
-```
-
----
-
-## Feedback APIs (Authentication Required)
-
-### 1. Get Interview Feedback (Summary Score)
+### 3. Get Interview Feedback
 **GET** `/interview/:id/feedback`  
 _Protected route_  
 _Available after interview completion_
@@ -584,12 +460,8 @@ _Available after interview completion_
       "clarityScore": number,
       "completenessScore": number,
       "overallScore": number,
-      "suggestions": [
-        "string"
-      ],
-      "feedback": [
-        "string"
-      ],
+      "suggestions": ["string"],
+      "feedback": ["string"],
       "createdAt": "string",
       "updatedAt": "string"
     }
@@ -599,10 +471,10 @@ _Available after interview completion_
 
 ---
 
-### 2. Get Question-Answer History
+### 4. Get Question-Answer History
 **GET** `/interview/:id/qa`  
 _Protected route_  
-_Works after or during interview_
+_Available after or during interview_
 
 **Response**:
 ```json
@@ -610,8 +482,8 @@ _Works after or during interview_
   "message": "Q&A fetched successfully",
   "data": [
     {
-      "question": "string",
-      "answer": "string"
+      "questionText": "string",
+      "answerText": "string"
     }
   ]
 }
@@ -619,7 +491,7 @@ _Works after or during interview_
 
 ---
 
-### 3. Explain Question (Learn More Feature)
+### 5. Explain Question
 **POST** `/interview/explain`  
 _Protected route_  
 _AI-based explanation generator_
@@ -627,8 +499,8 @@ _AI-based explanation generator_
 **Request Body**:
 ```json
 {
-  "question": "string",
-  "answer": "string",
+  "questionText": "string",
+  "answerText": "string",
   "role": "string",
   "difficultyLevel": "string"
 }
@@ -641,6 +513,20 @@ _AI-based explanation generator_
   "data": {
     "explanation": "string"
   }
+}
+```
+
+---
+
+### 6. Delete Interview
+**DELETE** `/interview/:id`  
+_Protected route_
+
+**Response**:
+```json
+{
+  "message": "Interview deleted successfully",
+  "data": null
 }
 ```
 
@@ -675,7 +561,7 @@ _Protected route_
         "questionCount": number,
         "startedAt": "string | null",
         "finishedAt": "string | null",
-        "overallScore": number | null
+        "overallScore": "number | null"
       }
     ]
   }
@@ -711,9 +597,93 @@ _Protected route_
         "questionCount": number,
         "startedAt": "string | null",
         "finishedAt": "string | null",
-        "overallScore": number | null
+        "overallScore": "number | null"
       }
     ]
   }
+}
+```
+
+---
+
+## Socket Events (Authentication Required)
+
+All socket events require a valid JWT passed via `socket.auth.token` on connection.
+
+### Connection
+```
+URL: wss://<base_url>
+Auth: { token: "<accessToken>" }
+```
+
+---
+
+### Client → Server Events
+
+#### `interview:join`
+Start a new scheduled interview.
+```json
+{ "interviewId": "string" }
+```
+
+#### `interview:resume`
+Resume an abandoned or in-progress interview.
+```json
+{ "interviewId": "string" }
+```
+
+#### `interview:retake`
+Retake a completed or abandoned interview. Clears previous answers and score.
+```json
+{ "interviewId": "string" }
+```
+
+#### `interview:reply`
+Send recorded audio answer to the server.
+```json
+{
+  "interviewId": "string",
+  "questionId": "string",
+  "blob": "Buffer (binary audio/webm)"
+}
+```
+
+#### `interview:leave`
+Leave interview mid-session. Marks interview as abandoned.
+```json
+{ "interviewId": "string" }
+```
+
+---
+
+### Server → Client Events
+
+#### `interview:speak`
+Server sends next question as audio.
+```json
+{
+  "interviewId": "string",
+  "questionId": "string",
+  "questionOrder": number,
+  "answerCount": number,
+  "blob": "ArrayBuffer (audio/wav)"
+}
+```
+
+#### `interview:complete`
+Server signals interview is finished. Includes closing audio.
+```json
+{
+  "interviewId": "string",
+  "audioUrl": "string"
+}
+```
+
+#### `interview:error`
+Server signals an error during the interview session.
+```json
+{
+  "success": false,
+  "message": "string"
 }
 ```
