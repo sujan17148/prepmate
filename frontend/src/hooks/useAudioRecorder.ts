@@ -68,7 +68,6 @@ export const useAudioRecorder = ({ setError, setStatus }: UseAudioOptions) => {
 
       vadIntervalRef.current = setInterval(() => {
         const rms = getRMS(analyser);
-        console.log('rms', rms);
 
         if (rms < SILENCE_THRESHOLD) {
           if (!silenceStartRef.current) {
