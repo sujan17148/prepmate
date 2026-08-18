@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-dotenv.config();
+dotenv.config({ path: '.env' });
 
 import http from 'http';
 import { Server, Socket } from 'socket.io';

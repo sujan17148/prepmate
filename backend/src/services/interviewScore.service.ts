@@ -58,7 +58,7 @@ Respond with JSON only.
   for (let attempts = 0; attempts < maxRetries; attempts++) {
     try {
       const response = await groq.chat.completions.create({
-        model: 'llama-3.1-8b-instant',
+        model: 'openai/gpt-oss-120b',
         messages: [{ role: 'user', content: prompt }],
         max_tokens: 500,
         temperature: 0,

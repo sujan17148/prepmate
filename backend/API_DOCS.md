@@ -446,6 +446,8 @@ _Available after interview completion_
 {
   "message": "Feedback fetched successfully",
   "data": {
+
+
     "interview": {
       "role": "string",
       "difficultyLevel": "string",
@@ -465,6 +467,8 @@ _Available after interview completion_
       "createdAt": "string",
       "updatedAt": "string"
     }
+
+    
   }
 }
 ```
